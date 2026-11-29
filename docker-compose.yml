@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-clinic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clinicpass}
+      POSTGRES_DB: ${POSTGRES_DB:-clinic_os}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic_os"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://clinic:clinicpass@db:5432/clinic_os
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_HEALTH_ACCESS_TOKEN: ${GOOGLE_HEALTH_ACCESS_TOKEN:-}
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
+      CLINIC_UPI_ID: ${CLINIC_UPI_ID:-careclinic@upi}
+      WISPR_FLOW_MCP_TOKEN: ${WISPR_FLOW_MCP_TOKEN:-}
+      WISPR_FLOW_MCP_URL: ${WISPR_FLOW_MCP_URL:-https://api.wisprflow.ai/connect/mcp}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

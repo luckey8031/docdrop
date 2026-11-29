@@ -1,0 +1,35 @@
+language_bcp47,spoken_cue,canonical_meaning,category
+hi-IN,सीने में दर्द,chest pain,red_flag
+hi-IN,सांस फूलना,breathlessness,red_flag
+hi-IN,तेज बुखार,high fever,symptom
+hi-IN,हर रात 8 बजे रिपोर्ट भेजो,nightly 8pm report rule,action
+hinglish,seene mein dard,chest pain,red_flag
+hinglish,saans phoolna,breathlessness,red_flag
+hinglish,bukhar aur khansi,fever and cough,symptom
+ta-IN,நெஞ்சு வலி,chest pain,red_flag
+ta-IN,மூச்சு திணறல்,breathlessness,red_flag
+kn-IN,ಎದೆ ನೋವು,chest pain,red_flag
+kn-IN,ಉಸಿರಾಟದ ತೊಂದರೆ,breathlessness,red_flag
+mr-IN,छातीत दुखणे,chest pain,red_flag
+mr-IN,श्वास लागणे,breathlessness,red_flag
+bn-IN,বুকে ব্যথা,chest pain,red_flag
+bn-IN,শ্বাসকষ্ট,breathlessness,red_flag
+te-IN,ఛాతీ నొప్పి,chest pain,red_flag
+ml-IN,നെഞ്ചു വേദന,chest pain,red_flag
+gu-IN,છાતીમાં દુખાવો,chest pain,red_flag
+pa-IN,ਛਾਤੀ ਵਿੱਚ ਦਰਦ,chest pain,red_flag
+or-IN,ଛାତିରେ ଯନ୍ତ୍ରଣା,chest pain,red_flag
+as-IN,বুকুত বিষ,chest pain,red_flag
+ur-IN,سینے میں درد,chest pain,red_flag
+ar-SA,ألم في الصدر,chest pain,red_flag
+es-ES,dolor de pecho,chest pain,red_flag
+fr-FR,douleur thoracique,chest pain,red_flag
+de-DE,Brustschmerzen,chest pain,red_flag
+pt-BR,dor no peito,chest pain,red_flag
+zh-CN,胸痛,chest pain,red_flag
+ja-JP,胸の痛み,chest pain,red_flag
+ko-KR,가슴 통증,chest pain,red_flag
+en-IN,dengue fever protocol,[PROTOCOL:DENGUE],protocol
+en-IN,diabetes quarterly review,[PROTOCOL:DIABETES],protocol
+en-IN,finalize and dispatch consultation,[ACTION:FINALIZE],action
+en-IN,dispensed token,[ACTION:DISPENSE],action

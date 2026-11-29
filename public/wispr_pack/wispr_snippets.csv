@@ -1,0 +1,5 @@
+spoken_cue,expansion,description
+dengue fever protocol,[PROTOCOL:DENGUE],Auto-fills Dolo 650 + ORS + NS1 Antigen + CBC + Platelet count + hydration warning
+diabetes quarterly review,[PROTOCOL:DIABETES],Auto-fills Metformin 500mg + HbA1c + Fasting Blood Sugar + foot/diet review
+finalize and dispatch consultation,[ACTION:FINALIZE],Triggers 6-in-1 automated post-consult dispatch
+dispensed token,[ACTION:DISPENSE],Marks latest pending pharmacy order dispensed and deducts stock

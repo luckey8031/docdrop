@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules/
+.next/
+out/
+coverage/
+
+# Environment files (never commit secrets)
+.env
+.env.local
+.env.*.local
+
+# TypeScript & Next.js generated files
+next-env.d.ts
+*.tsbuildinfo
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store

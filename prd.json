@@ -1,0 +1,59 @@
+{
+  "project": "Clinic Voice OS — India Runs on Voice",
+  "stories": [
+    {
+      "id": "STORY-001",
+      "milestone": "M1",
+      "title": "Project manifests, TypeScript strict config, minimal M1 root layout, and isolated git setup",
+      "completed": true
+    },
+    {
+      "id": "STORY-002",
+      "milestone": "M1",
+      "title": "Zero-key Dockerfile (node:22-alpine) and 2-container docker-compose.yml (Postgres 16 + Next.js 14)",
+      "completed": true
+    },
+    {
+      "id": "STORY-003",
+      "milestone": "M1",
+      "title": "Multi-tenant Postgres schema (7 tables, btree indexes, non-superuser clinic_app, patients RLS, reconciled seeds & SHA-256 genesis audit row)",
+      "completed": true
+    },
+    {
+      "id": "STORY-004",
+      "milestone": "M1",
+      "title": "Wispr Flow Indian Drug Dictionary (35+ entries) and Protocol/Action Snippets CSV packs",
+      "completed": true
+    },
+    {
+      "id": "STORY-005",
+      "milestone": "M1",
+      "title": "Singleton pg.Pool (max: 10) and transaction-scoped withClinicContext RLS helper in src/lib/db.ts",
+      "completed": true
+    },
+    {
+      "id": "STORY-006",
+      "milestone": "M1",
+      "title": "Automated M1 verification suite (tests/db.test.mjs) covering schema, seeds, RLS, CSV packs, Docker configs, and db.ts",
+      "completed": true
+    },
+    {
+      "id": "STORY-007",
+      "milestone": "M2",
+      "title": "Deterministic data quality, clinical triage/safety/audit engines, dual-mode universal all-language parsers, and Wispr Flow MCP bridge",
+      "completed": true
+    },
+    {
+      "id": "STORY-008",
+      "milestone": "M3",
+      "title": "Multi-tenant Backend API routes and idempotent 6-in-1 consultation dispatch pipeline",
+      "completed": false
+    },
+    {
+      "id": "STORY-009",
+      "milestone": "M4",
+      "title": "Voice-first 4-Tab Clinic OS Cockpit, mobile QR intake route, GSAP+Lenis motion, and documentation",
+      "completed": false
+    }
+  ]
+}

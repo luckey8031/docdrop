@@ -1,0 +1,36 @@
+term,category,notes
+Dolo 650,Indian Brand,Paracetamol 650mg
+Augmentin 625,Indian Brand,Amoxicillin + Clavulanic Acid (Penicillin class)
+Azithral 500,Indian Brand,Azithromycin 500mg
+Telma 40,Indian Brand,Telmisartan 40mg
+Pantocid DSR,Indian Brand,Pantoprazole + Domperidone
+Glycomet GP1,Indian Brand,Metformin + Glimepiride
+Ultracet,Indian Brand,Tramadol + Paracetamol
+Calpol Pediatric Syrup,Indian Brand,Paracetamol 200mg/5ml pediatric suspension
+Ecosprin 75,Indian Brand,Aspirin 75mg
+Atorva 10,Indian Brand,Atorvastatin 10mg
+Shelcal 500,Indian Brand,Calcium + Vitamin D3
+Allegra 120,Indian Brand,Fexofenadine 120mg
+Metformin 500,Indian Brand,Metformin 500mg oral antidiabetic
+Crocin,Indian Brand,Paracetamol brand
+Pan 40,Indian Brand,Pantoprazole 40mg
+Combiflam,Indian Brand,Ibuprofen + Paracetamol
+Montair LC,Indian Brand,Montelukast + Levocetirizine
+Zerodol SP,Indian Brand,Aceclofenac + Paracetamol + Serratiopeptidase
+Amoxicillin,Generic Salt,Penicillin beta-lactam antibiotic
+Clavulanic Acid,Generic Salt,Beta-lactamase inhibitor
+Paracetamol,Generic Salt,Acetaminophen analgesic/antipyretic
+Azithromycin,Generic Salt,Macrolide antibiotic
+Metformin,Generic Salt,Biguanide antidiabetic
+Telmisartan,Generic Salt,Angiotensin II receptor blocker
+Penicillin,Allergy Class,Beta-lactam allergy group
+NS1 Antigen,Lab Test,Dengue NS1 Panel
+HbA1c,Lab Test,Glycated Hemoglobin
+CBC,Lab Test,Complete Blood Count with Platelets
+Fasting Blood Sugar,Lab Test,FBS glucose panel
+Lipid Profile,Lab Test,Cholesterol and triglycerides panel
+12-Lead ECG,Lab Test,Cardiac electrocardiogram
+Troponin-I,Lab Test,Acute myocardial injury marker
+SpO2,Vitals,Peripheral oxygen saturation
+BP,Vitals,Blood pressure systolic/diastolic mmHg
+ABHA,Compliance,Ayushman Bharat Health Account ID
