@@ -1,17 +1,23 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   Building2,
   Download,
   HeartPulse,
   KeyRound,
+  LayoutGrid,
   Mic,
   NotebookPen,
+  Pill,
   Search,
   ShieldCheck,
   Sparkles,
+  Stethoscope,
+  User,
+  Users,
 } from "lucide-react";
 import { NativeDialog } from "./MotionProvider";
 import {
@@ -33,6 +39,7 @@ export interface HeaderBarProps {
   onSelectClinic: (nextClinicId: string) => void;
   health: ClientHealthStatus | null;
   onOpenWisprModal: () => void;
+  activePortal?: "cockpit" | "doctor" | "patient";
 }
 
 const DEFAULT_FALLBACK_CLINICS: ClientClinic[] = [
@@ -63,6 +70,7 @@ export function HeaderBar({
   onSelectClinic,
   health,
   onOpenWisprModal,
+  activePortal = "cockpit",
 }: HeaderBarProps) {
   const [packMenuOpen, setPackMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -311,6 +319,60 @@ export function HeaderBar({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Dedicated Portal Links */}
+            <nav
+              aria-label="Portal switcher"
+              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-300 bg-slate-100 p-1"
+            >
+              <Link
+                href="/"
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  activePortal === "cockpit"
+                    ? "bg-teal-700 text-white shadow-sm"
+                    : "text-slate-700 hover:bg-white"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Cockpit</span>
+              </Link>
+              <Link
+                href="/reception"
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-white"
+              >
+                <Users className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                <span>Reception</span>
+              </Link>
+              <Link
+                href="/doctor"
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  activePortal === "doctor"
+                    ? "bg-teal-700 text-white shadow-sm"
+                    : "text-slate-700 hover:bg-white"
+                }`}
+              >
+                <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Doctor</span>
+              </Link>
+              <Link
+                href="/pharmacy"
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-white"
+              >
+                <Pill className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
+                <span>Pharmacy</span>
+              </Link>
+              <Link
+                href="/patient"
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  activePortal === "patient"
+                    ? "bg-emerald-700 text-white shadow-sm"
+                    : "text-slate-700 hover:bg-white"
+                }`}
+              >
+                <User className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Patient</span>
+              </Link>
+            </nav>
+
             <span className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1 font-semibold text-teal-900">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>

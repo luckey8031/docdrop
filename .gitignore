@@ -17,3 +17,12 @@ next-env.d.ts
 *.log
 npm-debug.log*
 .DS_Store
+.firebase/
+
+# Local whisper.cpp vendor build, model binaries & temp audio
+vendor/whisper.cpp/
+.data/
+tmp-voice/
+*.gguf
+ggml-*.bin
+models/*.bin

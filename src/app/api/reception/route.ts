@@ -10,11 +10,26 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const receptionDraftSchema = z
+  .object({
+    full_name: z.string().trim().min(1).optional(),
+    age: z.number().min(0).max(120).nullable().optional(),
+    age_unit: z.enum(["years", "months", "weeks", "days"]).nullable().optional(),
+    gender: z.enum(["Male", "Female", "Other", ""]).nullable().optional(),
+    phone: z.string().trim().optional(),
+    preferred_language: z.string().trim().nullable().optional(),
+    reason_for_visit: z.string().trim().optional(),
+    transcript: z.string().optional(),
+  })
+  .optional();
+
 const receptionBodySchema = z.object({
   clinicId: z.string().optional(),
   utterance: z.string().trim().min(1, "utterance is required"),
   channel: z.enum(["qr_web", "senior_callback"]).optional(),
   language: z.string().optional(),
+  idempotencyKey: z.string().trim().min(4).max(128).optional(),
+  draft: receptionDraftSchema,
 });
 
 const EXPLICIT_LANG_CUE_RE =
@@ -67,19 +82,39 @@ export async function POST(req: Request): Promise<Response> {
 
   const channel = validated.data.channel ?? "qr_web";
   const utterance = validated.data.utterance;
+  const idempotencyKey = validated.data.idempotencyKey;
+  const draft = validated.data.draft;
   const parsed = await parseReceptionUtterance(utterance);
 
+  const effectiveFullName = draft?.full_name?.trim() || parsed.full_name;
+  const effectiveAge =
+    draft?.age !== undefined && draft?.age !== null
+      ? Math.max(0, Math.min(120, Math.round(draft.age)))
+      : parsed.age;
+  const effectiveAgeUnit = draft?.age_unit ?? "years";
+  const effectiveGender =
+    draft?.gender && draft.gender.trim()
+      ? draft.gender
+      : draft
+      ? "Unspecified"
+      : parsed.gender;
+  const effectiveComplaint =
+    draft?.reason_for_visit?.trim() || parsed.chief_complaint;
+
   const explicitLanguageProvided =
+    Boolean(draft?.preferred_language?.trim()) ||
     Boolean(validated.data.language?.trim()) ||
     EXPLICIT_LANG_CUE_RE.test(utterance);
 
   const preferredLang = String(
-    validated.data.language?.trim()
+    draft?.preferred_language?.trim()
+      ? normalizeLanguage(draft.preferred_language, utterance)
+      : validated.data.language?.trim()
       ? normalizeLanguage(validated.data.language, utterance)
       : parsed.preferred_lang
   ).slice(0, 32);
 
-  const initialPhone = sanitizePhone(parsed.phone);
+  const initialPhone = sanitizePhone(draft?.phone || parsed.phone);
 
   try {
     const result = await withClinicContext(clinicId, async (client) => {
@@ -89,6 +124,53 @@ export async function POST(req: Request): Promise<Response> {
       );
       if (clinicRes.rows.length === 0) {
         return null;
+      }
+
+      // Idempotency check: a retry or repeated confirmation with the same key returns the existing visit
+      if (idempotencyKey) {
+        const existingEncRes = await client.query(
+          `SELECT * FROM encounters
+           WHERE clinic_id = $1 AND intake_json->>'idempotency_key' = $2
+           LIMIT 1`,
+          [clinicId, idempotencyKey]
+        );
+        if (existingEncRes.rows.length > 0) {
+          const existingEnc = {
+            ...existingEncRes.rows[0],
+            token_number: Number(existingEncRes.rows[0].token_number),
+          };
+          const existingPatRes = await client.query(
+            `SELECT * FROM patients WHERE clinic_id = $1 AND id = $2 LIMIT 1`,
+            [clinicId, existingEnc.patient_id]
+          );
+          const existingPat = existingPatRes.rows[0] ?? {};
+          return {
+            encounter: existingEnc,
+            patient: normalizePatientRow(existingPat),
+            isReturning: false,
+            idempotentReplay: true,
+            longitudinalSummary: {
+              visitCount: 0,
+              lastVisitAt: null,
+              lastComplaint: null,
+              lastVitals: null,
+              lastNotes: null,
+              lastRx: [],
+              lastLabs: [],
+              allergies: [],
+              chronicConditions: [],
+              regularMeds: [],
+              vaccinationNotes: null,
+              priorVisits: [],
+            },
+            triage: {
+              priority: String(existingEnc.triage_priority || "normal"),
+              reasons: Array.isArray(existingEnc.triage_reasons)
+                ? existingEnc.triage_reasons
+                : [],
+            },
+          };
+        }
       }
 
       let phone = initialPhone;
@@ -105,13 +187,13 @@ export async function POST(req: Request): Promise<Response> {
         existingPatient &&
         String(existingPatient.full_name || "")
           .trim()
-          .toLowerCase() !== parsed.full_name.trim().toLowerCase()
+          .toLowerCase() !== effectiveFullName.trim().toLowerCase()
       ) {
         const sameNameRes = await client.query(
           `SELECT * FROM patients
            WHERE clinic_id = $1 AND LOWER(full_name) = LOWER($2) AND phone LIKE '99999%'
            LIMIT 1`,
-          [clinicId, parsed.full_name.trim()]
+          [clinicId, effectiveFullName.trim()]
         );
 
         if (sameNameRes.rows.length > 0) {
@@ -161,9 +243,9 @@ export async function POST(req: Request): Promise<Response> {
           [
             clinicId,
             phone,
-            parsed.full_name,
-            parsed.age,
-            parsed.gender,
+            effectiveFullName,
+            effectiveAge,
+            effectiveGender.slice(0, 10),
             preferredLang,
           ]
         );
@@ -171,7 +253,7 @@ export async function POST(req: Request): Promise<Response> {
       }
 
       const patientId = String(patientRow.id);
-      const patientAge = Number(patientRow.age ?? parsed.age);
+      const patientAge = Number(patientRow.age ?? effectiveAge);
 
       const priorVisitsRes = await client.query(
         `SELECT id, token_number, chief_complaint, vitals_json, clinical_notes,
@@ -205,6 +287,10 @@ export async function POST(req: Request): Promise<Response> {
         priorVisits,
       };
 
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [
+        `token:${clinicId}`,
+      ]);
+
       const tokenRes = await client.query(
         `SELECT COALESCE(MAX(token_number), 0) + 1 AS next_token
          FROM encounters
@@ -213,14 +299,28 @@ export async function POST(req: Request): Promise<Response> {
       );
       const tokenNumber = Number(tokenRes.rows[0]?.next_token ?? 1);
 
-      const triage = evaluateTriage(parsed.chief_complaint, {}, {}, patientAge);
+      const triage = evaluateTriage(effectiveComplaint, {}, {}, patientAge);
+
+      const initialIntakeJson: Record<string, unknown> = {
+        ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+        ...(draft
+          ? {
+              reception_draft: {
+                age_unit: effectiveAgeUnit,
+                explicit_gender: draft.gender || null,
+                explicit_preferred_language: draft.preferred_language || null,
+                transcript: draft.transcript || null,
+              },
+            }
+          : {}),
+      };
 
       const encRes = await client.query(
         `INSERT INTO encounters (
            clinic_id, patient_id, department, token_number, channel,
-           triage_priority, triage_reasons, status, chief_complaint
+           triage_priority, triage_reasons, status, chief_complaint, intake_json
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'queued', $8)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'queued', $8, $9::jsonb)
          RETURNING *`,
         [
           clinicId,
@@ -230,7 +330,8 @@ export async function POST(req: Request): Promise<Response> {
           channel,
           triage.priority,
           JSON.stringify(triage.reasons),
-          parsed.chief_complaint,
+          effectiveComplaint,
+          JSON.stringify(initialIntakeJson),
         ]
       );
 

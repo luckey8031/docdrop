@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "wispr-flow": {
+      "type": "http",
+      "url": "https://api.wisprflow.ai/connect/mcp",
+      "description": "Official Wispr Flow MCP server for querying past meeting transcripts, summaries, and Scratchpad notes alongside live local voice dictation."
+    }
+  }
+}

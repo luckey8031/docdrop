@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "bradlc.vscode-tailwindcss",
+    "mtxr.sqltools",
+    "mtxr.sqltools-driver-pg",
+    "ms-playwright.playwright",
+    "dbaeumer.vscode-eslint"
+  ]
+}

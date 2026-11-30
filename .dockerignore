@@ -1,12 +1,10 @@
 node_modules
 .next
 .git
-.gitignore
 .env
-.env.*
-!.env.example
+.env.local
+vendor/whisper.cpp/build
+vendor/whisper.cpp/models
+.data
 *.log
-npm-debug.log*
 .DS_Store
-coverage
-*.tsbuildinfo

@@ -16,21 +16,59 @@ services:
       timeout: 3s
       retries: 15
 
+  whisper:
+    image: ${WHISPER_IMAGE:-ghcr.io/ggml-org/whisper.cpp:main}
+    profiles: ["whisper-docker"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - whisper_models:/models
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ ! -f /models/ggml-large-v3-turbo-q5_0.bin ]; then
+          wget -qO /models/ggml-large-v3-turbo-q5_0.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+        fi
+        exec whisper-server --host 0.0.0.0 --port 8080 -m /models/ggml-large-v3-turbo-q5_0.bin -l auto
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   app:
     build: .
     ports:
       - "3000:3000"
     environment:
+      NODE_ENV: production
       DATABASE_URL: postgres://clinic:clinicpass@db:5432/clinic_os
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GOOGLE_HEALTH_ACCESS_TOKEN: ${GOOGLE_HEALTH_ACCESS_TOKEN:-}
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
       CLINIC_UPI_ID: ${CLINIC_UPI_ID:-careclinic@upi}
-      WISPR_FLOW_MCP_TOKEN: ${WISPR_FLOW_MCP_TOKEN:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      WHISPER_SERVER_URL: ${WHISPER_SERVER_URL:-http://host.docker.internal:8080}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DOCTOR_DISPATCH_WEBHOOK_URL: ${DOCTOR_DISPATCH_WEBHOOK_URL:-}
       WISPR_FLOW_MCP_URL: ${WISPR_FLOW_MCP_URL:-https://api.wisprflow.ai/connect/mcp}
+      WISPR_FLOW_MCP_TOKEN: ${WISPR_FLOW_MCP_TOKEN:-}
+    volumes:
+      - clinic_data:/app/.data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: ["node", "scripts/worker.mjs"]
+    environment:
+      DATABASE_URL: postgres://clinic:clinicpass@db:5432/clinic_os
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   pgdata:
+  clinic_data:
+  whisper_models:

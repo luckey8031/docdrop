@@ -47,13 +47,19 @@
       "id": "STORY-008",
       "milestone": "M3",
       "title": "Multi-tenant Backend API routes and idempotent 6-in-1 consultation dispatch pipeline",
-      "completed": false
+      "completed": true
     },
     {
       "id": "STORY-009",
       "milestone": "M4",
       "title": "Voice-first 4-Tab Clinic OS Cockpit, mobile QR intake route, GSAP+Lenis motion, and documentation",
-      "completed": false
+      "completed": true
+    },
+    {
+      "id": "STORY-010",
+      "milestone": "M5",
+      "title": "Dedicated Doctor Portal (/doctor) and Patient Portal (/patient) with cross-portal navigation",
+      "completed": true
     }
   ]
 }

@@ -2,7 +2,89 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Accessible skip link utility */
+:root {
+  --sf-ink: #243415;
+  --sf-body: #303816;
+  --sf-muted: #5a6b4f;
+  --sf-botanical: #6e8f52;
+  --sf-cta: #243b27;
+  --sf-cta-hover: #1b2f1e;
+  --sf-cta-ink: #edf4ec;
+  --sf-hairline: rgba(36, 52, 21, 0.14);
+  --sf-glass: rgba(253, 250, 236, 0.72);
+  --sf-glass-strong: rgba(254, 252, 242, 0.88);
+}
+
+html,
+body {
+  font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  color: var(--sf-ink);
+  background:
+    radial-gradient(ellipse 68% 58% at 12% 10%, #fdf9dd 0%, transparent 70%),
+    radial-gradient(ellipse 55% 60% at 88% 18%, #c2d0b1 0%, transparent 65%),
+    radial-gradient(ellipse 60% 55% at 82% 88%, rgba(159, 186, 86, 0.22) 0%, transparent 65%),
+    linear-gradient(135deg, #fef7db 0%, #efecdd 48%, #c9d5b8 100%);
+  background-attachment: fixed;
+}
+
+.font-mono {
+  font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+}
+
+.sf-card {
+  background: var(--sf-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--sf-hairline);
+  border-radius: 14px;
+}
+
+.sf-card-strong {
+  background: var(--sf-glass-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(36, 52, 21, 0.16);
+  border-radius: 14px;
+}
+
+.sf-btn-primary {
+  background: var(--sf-cta);
+  color: var(--sf-cta-ink);
+  border-radius: 9999px;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.sf-btn-primary:hover:not(:disabled) {
+  background: var(--sf-cta-hover);
+  transform: translateY(-1px);
+}
+
+.sf-btn-secondary {
+  background: rgba(254, 252, 242, 0.78);
+  color: var(--sf-ink);
+  border: 1px solid rgba(36, 52, 21, 0.22);
+  border-radius: 9999px;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.sf-btn-secondary:hover:not(:disabled) {
+  background: #fffdf5;
+  border-color: rgba(36, 52, 21, 0.45);
+}
+
+.sf-input {
+  background: rgba(254, 251, 240, 0.72);
+  border: 1px solid rgba(36, 52, 21, 0.18);
+  border-radius: 10px;
+  color: var(--sf-ink);
+}
+
+.sf-input:focus {
+  outline: none;
+  border-color: var(--sf-cta);
+  background: rgba(255, 253, 245, 0.95);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -15,81 +97,11 @@
   border: 0;
 }
 
-.visually-hidden:focus,
-.visually-hidden:focus-visible {
-  position: fixed;
-  top: 0.75rem;
-  left: 0.75rem;
-  z-index: 100;
-  width: auto;
-  height: auto;
-  padding: 0.75rem 1rem;
-  margin: 0;
-  overflow: visible;
-  clip: auto;
-  white-space: normal;
-  border-radius: 0.5rem;
-  background-color: #0f766e;
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
-}
-
-/* High-contrast keyboard focus ring (WCAG 2.4.7 / forced-colors) */
-:focus-visible {
-  outline: 3px solid #0f766e;
-  outline-offset: 2px;
-}
-
-@media (forced-colors: active) {
-  :focus-visible {
-    outline: 3px solid CanvasText;
-  }
-}
-
-/* Native <dialog> scroll containment & backdrop styling */
-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  background-color: rgba(15, 23, 42, 0.58);
-  backdrop-filter: blur(2px);
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-/* Reduced motion fallback */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Printable Rx formatting */
 @media print {
-  header,
-  nav,
-  footer,
   .no-print {
     display: none !important;
   }
-
   body {
     background: #ffffff !important;
-    color: #000000 !important;
-  }
-
-  dialog[open] {
-    position: static !important;
-    border: none !important;
-    box-shadow: none !important;
-    max-width: 100% !important;
-    width: 100% !important;
   }
 }

@@ -43,7 +43,7 @@ CREATE TABLE encounters (
   channel TEXT CHECK (channel IN ('qr_web', 'senior_callback')) DEFAULT 'qr_web',
   triage_priority TEXT CHECK (triage_priority IN ('normal', 'urgent', 'red_flag')) DEFAULT 'normal',
   triage_reasons JSONB DEFAULT '[]'::jsonb,
-  status TEXT CHECK (status IN ('queued', 'intake_confirmed', 'vitals_done', 'in_consult', 'completed')) DEFAULT 'queued',
+  status TEXT CHECK (status IN ('queued', 'intake_confirmed', 'called', 'vitals_done', 'in_consult', 'completed')) DEFAULT 'queued',
   chief_complaint TEXT NOT NULL,
   intake_json JSONB DEFAULT '{}'::jsonb,
   intake_confirmed BOOLEAN DEFAULT FALSE,

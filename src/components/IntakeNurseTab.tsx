@@ -26,19 +26,7 @@ import {
   type ClientHealthStatus,
   type ClientPatient,
 } from "../hooks/useWisprOmniBar";
-
-interface SpeechRecognitionInstance {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: ((ev: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
+import { WisprWebSocketSession } from "../lib/wisprWebSocketClient";
 
 const INTAKE_DEMO_PRESETS = [
   {
@@ -119,7 +107,7 @@ export function PatientVoiceIntakePanel({
     mode?: string;
   } | null>(null);
 
-  const recognitionRef = React.useRef<SpeechRecognitionInstance | null>(null);
+  const wisprSessionRef = React.useRef<WisprWebSocketSession | null>(null);
 
   const omni = useWisprOmniBar<HTMLTextAreaElement>({
     autoFocus,
@@ -133,7 +121,7 @@ export function PatientVoiceIntakePanel({
   useEffect(() => {
     return () => {
       try {
-        recognitionRef.current?.stop();
+        wisprSessionRef.current?.abort();
       } catch {
         // ignore cleanup error
       }
@@ -143,59 +131,45 @@ export function PatientVoiceIntakePanel({
     };
   }, []);
 
-  const startOrStopSpeech = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
+  const startOrStopSpeech = async () => {
+    if (listening && wisprSessionRef.current) {
       setListening(false);
+      try {
+        const finalRes = await wisprSessionRef.current.stop();
+        wisprSessionRef.current = null;
+        if (finalRes.text) {
+          omni.setValue(finalRes.text);
+        }
+      } catch (err) {
+        setSttFallbackNotice(
+          err instanceof Error
+            ? err.message
+            : "Could not finalize Wispr Flow transcript."
+        );
+      }
       return;
     }
 
-    if (typeof window === "undefined") return;
-    const win = window as unknown as {
-      SpeechRecognition?: SpeechRecognitionCtor;
-      webkitSpeechRecognition?: SpeechRecognitionCtor;
-    };
-    const RecCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
-
-    if (!RecCtor) {
-      setSttFallbackNotice(
-        "Browser Web Speech API unavailable — dictate directly into the transcript box below using Wispr Flow OS (Fn+Ctrl) or pick a Demo Preset."
-      );
-      return;
-    }
+    const mode = language.toLowerCase().startsWith("en") ? "en" : "hi-en";
+    const session = new WisprWebSocketSession({
+      languageMode: mode,
+      beforeText: omni.value,
+      onPartial: (partial) => omni.setValue(partial),
+      onError: (msg) => setSttFallbackNotice(msg),
+    });
 
     try {
-      const rec = new RecCtor();
-      rec.lang =
-        language === "hinglish" || language === "auto" ? "en-IN" : language;
-      rec.continuous = false;
-      rec.interimResults = true;
-      rec.onresult = (ev) => {
-        const parts: string[] = [];
-        for (let i = 0; i < ev.results.length; i += 1) {
-          parts.push(ev.results[i][0]?.transcript || "");
-        }
-        const combined = parts.join(" ").trim();
-        if (combined) omni.setValue(combined);
-      };
-      rec.onerror = (ev) => {
-        setListening(false);
-        const code = ev.error || "unavailable";
-        setSttFallbackNotice(
-          `Browser voice recognition reported "${code}" for ${rec.lang} — dictate directly with Wispr Flow OS (Fn+Ctrl) or edit the transcript box below.`
-        );
-      };
-      rec.onend = () => {
-        setListening(false);
-      };
-      recognitionRef.current = rec;
       setSttFallbackNotice(null);
+      wisprSessionRef.current = session;
+      await session.start();
       setListening(true);
-      rec.start();
-    } catch {
+    } catch (err) {
+      wisprSessionRef.current = null;
       setListening(false);
       setSttFallbackNotice(
-        "Unable to open microphone — dictate directly with Wispr Flow OS (Fn+Ctrl) or use a Demo Preset."
+        err instanceof Error
+          ? err.message
+          : "Voice engine warming up — please try again or type below."
       );
     }
   };

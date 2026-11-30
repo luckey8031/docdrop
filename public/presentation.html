@@ -1,0 +1,3156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocDrop — One-Stop Solution for Clinics (Live 3D Keynote)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --forest: #364734;
+      --forest-deep: #1E291D;
+      --ivory: #E5E8CE;
+      --paper: #F6F7EA;
+      --sage: #6E8B6B;
+      --sage-light: #C9D9BE;
+      --ink-body: #2D3A2B;
+      --ink-muted: #3E4E3C;
+      --crimson: #A33B2E;
+      --ochre: #8A5F17;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 500ms var(--ease);
+    }
+
+    body.mode-dark {
+      background-color: #2A3828;
+    }
+
+    body.mode-light {
+      background-color: #DFE3C6;
+    }
+
+    /* Pure CSS Atmospheric Gradient (Zero SVG filter cost) */
+    #ambient-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      transition: opacity 550ms ease;
+    }
+
+    #ambient-veil.veil-dark {
+      background:
+        radial-gradient(ellipse 72% 68% at 22% 24%, rgba(84, 112, 79, 0.42) 0%, transparent 62%),
+        radial-gradient(ellipse 65% 65% at 84% 78%, rgba(24, 35, 23, 0.68) 0%, transparent 68%),
+        linear-gradient(135deg, #3A4D38 0%, #31422F 52%, #243122 100%);
+    }
+
+    #ambient-veil-light {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 65% at 18% 18%, rgba(251, 250, 232, 0.82) 0%, transparent 62%),
+        radial-gradient(ellipse 60% 65% at 88% 82%, rgba(169, 191, 160, 0.40) 0%, transparent 66%),
+        linear-gradient(135deg, #EAEED4 0%, #E5E8CE 55%, #D9DEC0 100%);
+      opacity: 0;
+      transition: opacity 550ms ease;
+    }
+
+    body.mode-light #ambient-veil-light {
+      opacity: 1;
+    }
+
+    /* Ultra-Fast 60-120fps 3D Perspective Canvas */
+    #stage-3d {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+      transition: opacity 380ms ease;
+    }
+
+    /* Viewport Auto-Scaled 1920x1080 Stage */
+    #stage-viewport {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1800px;
+      overflow: hidden;
+    }
+
+    #stage-scaler {
+      width: 1920px;
+      height: 1080px;
+      position: relative;
+      transform-origin: center center;
+      flex-shrink: 0;
+      will-change: transform;
+    }
+
+    /* Pure GPU-Composited 3D Slide Transitions (ZERO filter:blur lag!) */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(0, 20px, -60px) scale3d(0.975, 0.975, 1);
+      transition: opacity 420ms var(--ease), transform 480ms var(--ease), visibility 0s linear 480ms;
+      contain: layout style;
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+      transition: opacity 420ms var(--ease), transform 500ms var(--ease), visibility 0s linear 0s;
+    }
+
+    .slide.exit-left {
+      opacity: 0;
+      transform: translate3d(-72px, 0, -90px) rotateY(-3deg) scale3d(0.965, 0.965, 1);
+    }
+
+    .slide.exit-right {
+      opacity: 0;
+      transform: translate3d(72px, 0, -90px) rotateY(3deg) scale3d(0.965, 0.965, 1);
+    }
+
+    .slide-dark {
+      color: var(--ivory);
+    }
+
+    .slide-light {
+      color: var(--forest-deep);
+    }
+
+    /* Butter-Smooth Staggered Entrances (GPU transform + opacity ONLY) */
+    .slide .anim {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0);
+      transition: opacity 380ms var(--ease), transform 420ms var(--ease);
+      transition-delay: calc(var(--d, 0) * 42ms + 30ms);
+    }
+
+    .slide.is-active .anim {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .slide .grow-bar {
+      transform-origin: left center;
+      transform: scaleX(0.08);
+      transition: transform 720ms var(--ease) 260ms;
+    }
+
+    .slide.is-active .grow-bar {
+      transform: scaleX(1);
+    }
+
+    /* Fonts */
+    .f-anton {
+      font-family: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+
+    .f-serif {
+      font-family: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+    }
+
+    .f-sans {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .f-mono {
+      font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+    }
+
+    /* Shared Chrome */
+    .top-bar {
+      position: absolute;
+      top: 50px;
+      left: 88px;
+      right: 88px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dot-mark {
+      display: grid;
+      grid-template-columns: 11px 11px;
+      gap: 5px;
+    }
+
+    .dot-mark span {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: block;
+    }
+
+    .pipe {
+      width: 1.5px;
+      height: 22px;
+      opacity: 0.3;
+    }
+
+    .top-pill {
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: 0.07em;
+    }
+
+    .top-rule {
+      position: absolute;
+      top: 116px;
+      left: 88px;
+      right: 88px;
+      height: 1.5px;
+    }
+
+    .footer-bar {
+      position: absolute;
+      bottom: 0;
+      left: 88px;
+      right: 88px;
+      height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1.5px solid rgba(54, 71, 52, 0.22);
+    }
+
+    .slide-dark .footer-bar {
+      border-top-color: rgba(229, 232, 206, 0.22);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .progress-track {
+      width: 156px;
+      height: 2.5px;
+      border-radius: 2px;
+      position: relative;
+      background: rgba(54, 71, 52, 0.22);
+    }
+
+    .slide-dark .progress-track {
+      background: rgba(229, 232, 206, 0.25);
+    }
+
+    .progress-fill {
+      height: 4px;
+      border-radius: 2px;
+      position: absolute;
+      left: 0;
+      top: -0.75px;
+      background: var(--forest);
+    }
+
+    .slide-dark .progress-fill {
+      background: var(--ivory);
+    }
+
+    .progress-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      position: absolute;
+      top: -5.25px;
+      background: var(--forest);
+      box-shadow: 0 0 10px rgba(54, 71, 52, 0.4);
+    }
+
+    .slide-dark .progress-dot {
+      background: var(--ivory);
+      box-shadow: 0 0 12px rgba(229, 232, 206, 0.7);
+    }
+
+    /* Signature 1+3 Mix Summary Band (Zero backdrop-filter readback jank!) */
+    .summary-band {
+      position: absolute;
+      top: 136px;
+      left: 88px;
+      right: 88px;
+      height: 164px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(249, 250, 240, 0.95) 0%, rgba(244, 246, 232, 0.92) 100%);
+      border: 1.5px solid rgba(54, 71, 52, 0.22);
+      box-shadow: 0 12px 28px rgba(30, 41, 29, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      padding: 18px 36px 18px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .summary-band::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 8px;
+      background: var(--forest);
+    }
+
+    .summary-band.dark-band {
+      background: linear-gradient(180deg, rgba(30, 42, 29, 0.88) 0%, rgba(24, 34, 23, 0.92) 100%);
+      border-color: rgba(229, 232, 206, 0.26);
+      box-shadow: 0 16px 36px rgba(10, 16, 10, 0.26), inset 0 1px 0 rgba(229, 232, 206, 0.16);
+    }
+
+    .summary-band.dark-band::before {
+      background: var(--ivory);
+    }
+
+    .dot-corner {
+      position: absolute;
+      right: 24px;
+      top: 16px;
+      width: 120px;
+      height: 56px;
+      background-image: radial-gradient(rgba(54, 71, 52, 0.22) 1.5px, transparent 1.5px);
+      background-size: 16px 16px;
+    }
+
+    .dark-band .dot-corner {
+      background-image: radial-gradient(rgba(229, 232, 206, 0.2) 1.5px, transparent 1.5px);
+    }
+
+    .summary-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: 0.09em;
+    }
+
+    .tldr-badge {
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      letter-spacing: 0.1em;
+      background: var(--forest);
+      color: var(--ivory);
+    }
+
+    .dark-band .tldr-badge {
+      background: var(--ivory);
+      color: var(--forest-deep);
+    }
+
+    .summary-line1 {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 12px;
+      font-size: 37px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.1;
+      color: var(--forest-deep);
+    }
+
+    .dark-band .summary-line1 {
+      color: var(--ivory);
+    }
+
+    .pill-sage,
+    .pill-ivory,
+    .pill-crimson,
+    .pill-forest {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 10px;
+    }
+
+    .pill-sage {
+      padding: 3px 14px;
+      background: rgba(110, 139, 107, 0.3);
+      color: var(--forest-deep);
+      font-size: 35px;
+      font-weight: 700;
+    }
+
+    .pill-ivory {
+      padding: 3px 14px;
+      background: var(--ivory);
+      color: var(--forest-deep);
+      font-size: 35px;
+      font-weight: 700;
+    }
+
+    .pill-crimson {
+      padding: 3px 16px 5px;
+      background: var(--crimson);
+      color: var(--paper);
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 38px;
+    }
+
+    .pill-forest {
+      padding: 3px 16px 5px;
+      background: var(--forest);
+      color: var(--ivory);
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 38px;
+    }
+
+    .pill-sage::after,
+    .pill-ivory::after,
+    .pill-crimson::after,
+    .pill-forest::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.36) 50%, transparent 75%);
+      transform: translate3d(-130%, 0, 0);
+    }
+
+    .slide.is-active .pill-sage::after,
+    .slide.is-active .pill-ivory::after,
+    .slide.is-active .pill-crimson::after,
+    .slide.is-active .pill-forest::after {
+      animation: sheenSweep 950ms var(--ease) 320ms forwards;
+    }
+
+    @keyframes sheenSweep {
+      from {
+        transform: translate3d(-130%, 0, 0);
+      }
+
+      to {
+        transform: translate3d(130%, 0, 0);
+      }
+    }
+
+    .summary-line2 {
+      font-size: 25px;
+      font-weight: 500;
+      color: var(--ink-body);
+      letter-spacing: -0.005em;
+    }
+
+    .dark-band .summary-line2 {
+      color: var(--sage-light);
+    }
+
+    /* Zero-Lag Translucent Architectural Glass Surfaces (Crisp specular rim, NO heavy blur readback!) */
+    .glass-paper {
+      background: linear-gradient(165deg, rgba(250, 251, 242, 0.95) 0%, rgba(244, 246, 232, 0.91) 100%);
+      box-shadow: 0 14px 34px rgba(30, 41, 29, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .glass-ivory-on-dark {
+      background: linear-gradient(165deg, rgba(235, 238, 214, 0.97) 0%, rgba(226, 230, 202, 0.95) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.48);
+      box-shadow: 0 26px 56px rgba(10, 16, 10, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .glass-forest {
+      background: linear-gradient(145deg, rgba(58, 77, 56, 0.96) 0%, rgba(42, 57, 40, 0.98) 100%);
+      border: 1.5px solid rgba(229, 232, 206, 0.24);
+      box-shadow: 0 20px 44px rgba(20, 30, 19, 0.26), inset 0 1px 0 rgba(229, 232, 206, 0.22);
+    }
+
+    /* Butter-Smooth rAF-Throttled 3D Perspective Card Tilt + Specular Hover Sheen */
+    .tilt-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 280ms var(--ease), box-shadow 260ms var(--ease);
+    }
+
+    .tilt-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 220ms ease;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.22), transparent 58%);
+      z-index: 4;
+    }
+
+    .tilt-card.is-tilting::before {
+      opacity: 1;
+    }
+
+    .tilt-card.is-tilting {
+      transition: transform 60ms linear;
+    }
+
+    /* Magic UI Animated Energy Beam */
+    .spine-beam {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spine-beam::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 35%;
+      background: linear-gradient(90deg, transparent, rgba(229, 232, 206, 0.22), transparent);
+      pointer-events: none;
+      transform: translate3d(-120%, 0, 0);
+      animation: beamFlow 4.2s linear infinite;
+    }
+
+    @keyframes beamFlow {
+      0% {
+        transform: translate3d(-120%, 0, 0);
+      }
+
+      100% {
+        transform: translate3d(340%, 0, 0);
+      }
+    }
+
+    /* Live Breathing Acoustic Voice Equalizer */
+    .eq-bar {
+      width: 5.5px;
+      border-radius: 3px;
+      display: inline-block;
+      transform-origin: center;
+      animation: eqPulse var(--dur, 1.2s) ease-in-out var(--del, 0s) infinite alternate;
+    }
+
+    @keyframes eqPulse {
+      0% {
+        transform: scaleY(0.45);
+        opacity: 0.82;
+      }
+
+      100% {
+        transform: scaleY(1.12);
+        opacity: 1;
+      }
+    }
+
+    /* Live Pulsing Clinical Red-Flag Beacon */
+    .pulse-beacon {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #F6F7EA;
+      margin-right: 8px;
+      animation: beacon 1.8s ease-out infinite;
+    }
+
+    @keyframes beacon {
+      0% {
+        box-shadow: 0 0 0 0 rgba(246, 247, 234, 0.7);
+      }
+
+      70% {
+        box-shadow: 0 0 0 9px rgba(246, 247, 234, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(246, 247, 234, 0);
+      }
+    }
+
+    /* Floating Presenter Dock (Zero-lag solid translucent dark glass) */
+    #presenter-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translate3d(-50%, 0, 0);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(24, 34, 23, 0.92);
+      border: 1px solid rgba(229, 232, 206, 0.28);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: opacity 320ms ease, transform 320ms var(--ease);
+    }
+
+    #presenter-dock.is-idle {
+      opacity: 0;
+      transform: translate3d(-50%, 14px, 0);
+      pointer-events: none;
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: 1px solid rgba(229, 232, 206, 0.2);
+      background: rgba(229, 232, 206, 0.1);
+      color: var(--ivory);
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 150ms ease, transform 140ms ease, border-color 150ms ease;
+    }
+
+    .dock-btn:hover {
+      background: rgba(229, 232, 206, 0.24);
+      border-color: rgba(229, 232, 206, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 20px;
+      background: rgba(229, 232, 206, 0.2);
+      margin: 0 4px;
+    }
+
+    .dock-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 6px;
+    }
+
+    .dock-dot {
+      appearance: none;
+      border: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(229, 232, 206, 0.34);
+      cursor: pointer;
+      transition: width 220ms var(--ease), background 180ms ease;
+    }
+
+    .dock-dot:hover {
+      background: rgba(229, 232, 206, 0.75);
+    }
+
+    .dock-dot.current {
+      width: 24px;
+      background: var(--ivory);
+    }
+
+    /* Keynote Light-Table Overview (G) */
+    #overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      padding: 48px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      background: rgba(20, 28, 19, 0.96);
+      color: var(--ivory);
+      opacity: 0;
+      visibility: hidden;
+      transform: scale3d(0.98, 0.98, 1);
+      transition: opacity 240ms var(--ease), transform 260ms var(--ease), visibility 0s linear 260ms;
+    }
+
+    #overview-modal.open {
+      opacity: 1;
+      visibility: visible;
+      transform: scale3d(1, 1, 1);
+      transition: opacity 240ms var(--ease), transform 260ms var(--ease), visibility 0s linear 0s;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+      flex: 1;
+      align-content: center;
+    }
+
+    .ov-card {
+      padding: 24px;
+      border-radius: 18px;
+      background: rgba(229, 232, 206, 0.08);
+      border: 1.5px solid rgba(229, 232, 206, 0.22);
+      cursor: pointer;
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 200ms var(--ease), border-color 180ms ease, background 180ms ease;
+    }
+
+    .ov-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--ivory);
+      background: rgba(229, 232, 206, 0.14);
+    }
+
+    .ov-card.ov-active {
+      border-color: var(--ivory);
+      background: rgba(110, 139, 107, 0.3);
+    }
+
+    /* Speaker Notes Drawer (N) */
+    #notes-drawer {
+      position: fixed;
+      right: 24px;
+      bottom: 84px;
+      width: 420px;
+      max-width: calc(100vw - 48px);
+      z-index: 50;
+      border-radius: 20px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: rgba(22, 31, 21, 0.96);
+      border: 1.5px solid rgba(229, 232, 206, 0.26);
+      color: var(--ivory);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0, 16px, 0);
+      transition: opacity 220ms var(--ease), transform 240ms var(--ease), visibility 0s linear 240ms;
+    }
+
+    #notes-drawer.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 0, 0);
+      transition: opacity 220ms var(--ease), transform 240ms var(--ease), visibility 0s linear 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .slide,
+      .slide .anim,
+      .grow-bar,
+      .eq-bar,
+      .pulse-beacon,
+      .spine-beam::after {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+      }
+
+      .slide.is-active .anim {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body class="mode-dark">
+  <div id="ambient-veil" class="veil-dark"></div>
+  <div id="ambient-veil-light"></div>
+  <canvas id="stage-3d"></canvas>
+
+  <main id="stage-viewport">
+    <div id="stage-scaler">
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 01 · COVER (DEEP FOREST INVERT)                            -->
+      <!-- ================================================================ -->
+      <section class="slide slide-dark is-active" data-slide="1" data-theme="dark"
+        data-title="Cover — DocDrop Voice OS">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--ivory);"></span><span style="background:var(--ivory);"></span>
+              <span style="background:var(--ivory);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:26px; font-weight:700; letter-spacing:-0.01em; color:var(--ivory);">DocDrop</span>
+            <div class="pipe" style="background:var(--ivory);"></div>
+            <span style="font-size:19px; font-weight:500; color:var(--sage-light);">One-Stop Solution for Clinics</span>
+          </div>
+          <div class="top-pill"
+            style="border:1.5px solid rgba(229,232,206,0.45); color:var(--ivory); background:rgba(30,41,29,0.4);">
+            VOICE-FIRST BHARAT OPD · 2026</div>
+        </div>
+        <div class="top-rule" style="background:rgba(229,232,206,0.22);"></div>
+
+        <!-- Left Hero -->
+        <div style="position:absolute; left:88px; top:182px; width:940px;">
+          <div class="anim" style="--d:1; display:flex; align-items:center; gap:14px; margin-bottom:22px;">
+            <span
+              style="width:11px; height:11px; border-radius:999px; background:var(--sage-light); display:inline-block; box-shadow:0 0 12px rgba(201,217,190,0.8);"></span>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.1em; color:var(--sage-light);">VOICE-FIRST
+              CLINICAL INFRASTRUCTURE FOR INDIA</span>
+          </div>
+
+          <h1 class="f-anton anim"
+            style="--d:2; font-size:132px; line-height:0.92; color:var(--ivory); letter-spacing:-0.01em; text-shadow:0 16px 40px rgba(15,24,15,0.28);">
+            TURN DEAD<br>WAITING ROOMS<br>INTO LIVE CARE.
+          </h1>
+
+          <p class="anim"
+            style="--d:3; margin-top:34px; font-size:28px; line-height:1.42; font-weight:500; color:var(--ivory); max-width:920px;">
+            Auto-detected multilingual voice intake across pre-booking, QR web, and automated AI calls—converting
+            <strong style="font-weight:700;">30–90 minutes of idle OPD queues</strong>
+            into verified English doctor briefs and 15-second voice sign-off.
+          </p>
+
+          <div class="anim" style="--d:4; margin-top:38px; display:flex; gap:14px;">
+            <span class="f-mono"
+              style="padding:11px 18px; border-radius:10px; font-size:15px; font-weight:700; letter-spacing:0.04em; background:rgba(24,34,23,0.86); border:1.25px solid rgba(229,232,206,0.32); color:var(--ivory);">99+
+              LANG AUTO-DETECT</span>
+            <span class="f-mono"
+              style="padding:11px 18px; border-radius:10px; font-size:15px; font-weight:700; letter-spacing:0.04em; background:rgba(24,34,23,0.86); border:1.25px solid rgba(229,232,206,0.32); color:var(--ivory);">AI
+              VOICE CALL (/WS/CALL)</span>
+            <span class="f-mono"
+              style="padding:11px 18px; border-radius:10px; font-size:15px; font-weight:700; letter-spacing:0.04em; background:rgba(24,34,23,0.86); border:1.25px solid rgba(229,232,206,0.32); color:var(--ivory);">WISPR
+              FLOW + POSTGRES RLS</span>
+          </div>
+        </div>
+
+        <!-- Right Pinned 3D-Tilt Ivory Card -->
+        <div class="anim tilt-card glass-ivory-on-dark"
+          style="--d:3; position:absolute; left:1078px; top:178px; width:754px; height:718px; border-radius:28px; color:var(--forest-deep); padding:38px 46px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding-bottom:20px; border-bottom:1.5px solid rgba(54,71,52,0.2);">
+            <span class="f-mono"
+              style="font-size:15.5px; font-weight:700; letter-spacing:0.1em; color:var(--ink-muted);">SHIPPED SYSTEM
+              &amp; IMPACT</span>
+            <span class="f-mono"
+              style="padding:7px 16px; border-radius:999px; background:var(--forest); color:var(--ivory); font-size:14.5px; font-weight:700; letter-spacing:0.06em; display:inline-flex; align-items:center;"><span
+                class="pulse-beacon" style="background:#9EE29B;"></span>LIVE LOCALLY</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; flex:1; padding:10px 0;">
+            <div
+              style="padding:20px 26px 20px 0; border-right:1.5px solid rgba(54,71,52,0.18); border-bottom:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton" style="font-size:62px; line-height:1.0; color:var(--forest-deep);">30–90m</div>
+              <div class="f-mono"
+                style="font-size:15px; font-weight:700; color:var(--sage); letter-spacing:0.08em; margin-top:10px;">→ 2m
+                VOICE</div>
+              <p style="font-size:19.5px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">Idle
+                OPD wait converted into mother-tongue voice intake</p>
+            </div>
+            <div style="padding:20px 0 20px 30px; border-bottom:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton" style="font-size:62px; line-height:1.0; color:var(--forest-deep);" data-ticker="99"
+                data-suffix="+ LANGS">99+ LANGS</div>
+              <div class="f-mono"
+                style="font-size:15px; font-weight:700; color:var(--sage); letter-spacing:0.08em; margin-top:10px;">AUTO-DETECT</div>
+              <p style="font-size:19.5px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">
+                Auto-detected on Turn 1 via Wispr Flow plugin &amp; local Whisper</p>
+            </div>
+            <div style="padding:26px 26px 10px 0; border-right:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton" style="font-size:62px; line-height:1.0; color:var(--forest-deep);" data-ticker="59"
+                data-suffix=" / 59">59 / 59</div>
+              <div class="f-mono"
+                style="font-size:15px; font-weight:700; color:var(--sage); letter-spacing:0.08em; margin-top:10px;">
+                TESTS PASS</div>
+              <p style="font-size:19.5px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">
+                Verified across 6 clinic portals, 43 API routes &amp; /ws/call</p>
+            </div>
+            <div style="padding:26px 0 10px 30px;">
+              <div class="f-anton" style="font-size:62px; line-height:1.0; color:var(--crimson);">0% LLM</div>
+              <div class="f-mono"
+                style="font-size:15px; font-weight:700; color:var(--crimson); letter-spacing:0.08em; margin-top:10px;">
+                ₹0 AI SAFETY</div>
+              <p style="font-size:19.5px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">
+                Deterministic triage, allergy, salt &amp; FEFO pharmacy core</p>
+            </div>
+          </div>
+
+          <div
+            style="padding-top:22px; border-top:1.5px solid rgba(54,71,52,0.2); display:flex; align-items:center; justify-content:space-between;">
+            <!-- Live Breathing Acoustic Equalizer -->
+            <div style="display:flex; align-items:center; gap:5.5px; height:48px;">
+              <span class="eq-bar" style="height:16px; background:var(--forest); --dur:1.1s; --del:0.0s;"></span>
+              <span class="eq-bar" style="height:28px; background:var(--sage); --dur:1.4s; --del:0.1s;"></span>
+              <span class="eq-bar" style="height:40px; background:var(--forest); --dur:1.0s; --del:0.2s;"></span>
+              <span class="eq-bar" style="height:22px; background:var(--sage); --dur:1.3s; --del:0.05s;"></span>
+              <span class="eq-bar" style="height:46px; background:var(--crimson); --dur:0.95s; --del:0.18s;"></span>
+              <span class="eq-bar" style="height:30px; background:var(--sage); --dur:1.25s; --del:0.3s;"></span>
+              <span class="eq-bar" style="height:38px; background:var(--forest); --dur:1.15s; --del:0.12s;"></span>
+              <span class="eq-bar" style="height:18px; background:var(--sage); --dur:1.5s; --del:0.24s;"></span>
+              <span class="eq-bar" style="height:44px; background:var(--crimson); --dur:1.05s; --del:0.08s;"></span>
+              <span class="eq-bar" style="height:28px; background:var(--sage); --dur:1.35s; --del:0.22s;"></span>
+              <span class="eq-bar" style="height:22px; background:var(--forest); --dur:1.2s; --del:0.15s;"></span>
+              <span class="eq-bar" style="height:36px; background:var(--sage); --dur:1.0s; --del:0.28s;"></span>
+              <span class="eq-bar" style="height:24px; background:var(--forest); --dur:1.4s; --del:0.04s;"></span>
+              <span class="eq-bar" style="height:42px; background:var(--crimson); --dur:1.1s; --del:0.2s;"></span>
+              <span class="eq-bar" style="height:20px; background:var(--sage); --dur:1.3s; --del:0.1s;"></span>
+              <span class="eq-bar" style="height:28px; background:var(--forest); --dur:1.15s; --del:0.25s;"></span>
+              <span class="eq-bar" style="height:16px; background:var(--sage); --dur:1.45s; --del:0.07s;"></span>
+            </div>
+            <span class="f-mono"
+              style="font-size:15.5px; font-weight:700; letter-spacing:0.05em; color:var(--forest-deep);">ZERO TYPING ·
+              ZERO PAPER OPD CARDS</span>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:16.5px; font-weight:500; letter-spacing:0.06em; color:var(--sage-light);">99+ LANGUAGES AUTO-DETECT · WISPR FLOW PLUGIN · TURN-1 VOICE LOCK · ENGLISH DOCTOR BRIEF</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--ivory);">SLIDE 01 / 10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:16px;"></div>
+              <div class="progress-dot" style="left:10px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 02 · THE PROBLEM                                           -->
+      <!-- ================================================================ -->
+      <section class="slide slide-light" data-slide="2" data-theme="light" data-title="The Problem — Broken OPD Time">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--forest);"></span><span style="background:var(--forest);"></span>
+              <span style="background:var(--forest);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700; letter-spacing:-0.01em;">DocDrop</span>
+            <div class="pipe" style="background:var(--forest);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted);">02 / THE
+              PROBLEM</span>
+          </div>
+          <div class="top-pill" style="border:1.5px solid rgba(54,71,52,0.45); color:var(--forest-deep);">RUBRIC 01 ·
+            PROBLEM</div>
+        </div>
+        <div class="top-rule" style="background:rgba(54,71,52,0.22);"></div>
+
+        <div class="summary-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--crimson);">● THE CORE BOTTLENECK</span>
+          </div>
+          <div class="summary-line1">
+            <span>Indian OPD patients sit idle</span>
+            <span class="pill-sage">30–90 MIN</span>
+            <span>only to get a</span>
+            <span class="pill-crimson">2-minute rushed consult</span>
+          </div>
+          <div class="summary-line2">—losing nearly half of every doctor visit to repetitive intake questions, manual
+            typing, and lost paper OPD cards.</div>
+        </div>
+
+        <!-- Left Tactile Liquid-Glass Card -->
+        <div class="anim tilt-card glass-paper"
+          style="--d:2; position:absolute; left:88px; top:330px; width:744px; height:604px; border-radius:24px; border:1.5px solid rgba(54,71,52,0.22); padding:34px 42px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="f-mono"
+              style="font-size:16px; font-weight:700; letter-spacing:0.1em; color:var(--ink-muted); padding-bottom:18px; border-bottom:1.5px solid rgba(54,71,52,0.16);">
+              THE BROKEN OPD TIME EQUATION</div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-top:22px;">
+              <div class="f-anton" style="font-size:84px; line-height:0.95; color:var(--sage);">30–90 MIN</div>
+              <div style="width:292px;">
+                <div style="font-size:23px; font-weight:700; color:var(--forest-deep);">Crowded Waiting Room</div>
+                <div style="font-size:19px; font-weight:500; color:var(--ink-body); margin-top:4px;">Sitting idle · zero
+                  intake captured</div>
+              </div>
+            </div>
+            <div class="grow-bar"
+              style="margin-top:18px; height:48px; border-radius:10px; background:var(--sage); display:flex; align-items:center; padding:0 22px;">
+              <span class="f-mono"
+                style="font-size:15.5px; font-weight:700; letter-spacing:0.05em; color:var(--paper);">0% CLINICAL DATA
+                COLLECTED DURING QUEUE WAIT</span>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-top:30px;">
+              <div class="f-anton" style="font-size:84px; line-height:0.95; color:var(--crimson);">2–3 MIN</div>
+              <div style="width:360px;">
+                <div style="font-size:23px; font-weight:700; color:var(--forest-deep);">Rushed Cabin Consult</div>
+                <div style="font-size:19px; font-weight:500; color:var(--ink-body); margin-top:4px;">~50% lost to repeat
+                  questions &amp; typing</div>
+              </div>
+            </div>
+            <div
+              style="margin-top:18px; height:48px; border-radius:10px; background:rgba(229,232,206,0.9); display:flex; align-items:center; gap:6px; padding-right:16px;">
+              <span class="grow-bar"
+                style="width:84px; height:48px; border-radius:10px; background:var(--crimson); display:block;"></span>
+              <span class="grow-bar"
+                style="width:84px; height:48px; border-radius:10px; background:var(--forest); display:block;"></span>
+              <span class="f-mono"
+                style="margin-left:12px; font-size:15px; font-weight:700; letter-spacing:0.04em; color:var(--forest-deep);">←
+                LOST TO INTAKE &nbsp;|&nbsp; ACTUAL CARE</span>
+            </div>
+          </div>
+
+          <div
+            style="padding-top:20px; border-top:1.5px solid rgba(54,71,52,0.16); display:flex; align-items:center; gap:26px;">
+            <div class="f-anton" style="font-size:58px; line-height:1; color:var(--forest-deep);">40–100+</div>
+            <div>
+              <div style="font-size:21.5px; font-weight:700; color:var(--forest-deep);">Patients per doctor every day
+              </div>
+              <div style="font-size:18.5px; font-weight:500; color:var(--ink-body); margin-top:3px;">Independent
+                clinics, pediatricians &amp; hospital OPDs</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 3 Hairline Rows -->
+        <div
+          style="position:absolute; left:886px; top:332px; width:946px; height:600px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div class="anim"
+            style="--d:3; display:flex; gap:30px; padding-bottom:28px; border-bottom:1.5px solid rgba(54,71,52,0.2);">
+            <div class="f-anton" style="font-size:68px; line-height:0.9; color:var(--sage); width:76px; flex-shrink:0;">
+              01</div>
+            <div>
+              <div class="f-mono" style="font-size:15.5px; font-weight:700; letter-spacing:0.08em; color:var(--sage);">
+                PATIENTS &amp; SENIORS</div>
+              <div style="font-size:26px; font-weight:700; color:var(--forest-deep); margin-top:4px;">Hours lost
+                waiting; vital history slips away</div>
+              <p style="font-size:20.5px; font-weight:500; line-height:1.45; color:var(--ink-body); margin-top:8px;">
+                Elderly, chronic, and working-class families wait hours while crumpled paper OPD cards lose allergies,
+                past prescriptions, and vaccine timelines.</p>
+            </div>
+          </div>
+          <div class="anim"
+            style="--d:4; display:flex; gap:30px; padding-bottom:28px; border-bottom:1.5px solid rgba(54,71,52,0.2);">
+            <div class="f-anton" style="font-size:68px; line-height:0.9; color:var(--sage); width:76px; flex-shrink:0;">
+              02</div>
+            <div>
+              <div class="f-mono" style="font-size:15.5px; font-weight:700; letter-spacing:0.08em; color:var(--sage);">
+                OPD DOCTORS &amp; CLINIC STAFF</div>
+              <div style="font-size:26px; font-weight:700; color:var(--forest-deep); margin-top:4px;">Half of every 2–3
+                min consult burned on repeat intake</div>
+              <p style="font-size:20.5px; font-weight:500; line-height:1.45; color:var(--ink-body); margin-top:8px;">
+                Doctors repeat the same symptom and medicine questions 50+ times daily while receptionists, nurses, and
+                pharmacists juggle paper slips and manual logs.</p>
+            </div>
+          </div>
+          <div class="anim" style="--d:5; display:flex; gap:30px;">
+            <div class="f-anton"
+              style="font-size:68px; line-height:0.9; color:var(--crimson); width:76px; flex-shrink:0;">03</div>
+            <div>
+              <div class="f-mono"
+                style="font-size:15.5px; font-weight:700; letter-spacing:0.08em; color:var(--crimson);">WHY EXISTING
+                CLINIC SOFTWARE FAILS BHARAT</div>
+              <div style="font-size:26px; font-weight:700; color:var(--forest-deep); margin-top:4px;">English keyboard
+                typing breaks in crowded clinics</div>
+              <p style="font-size:20.5px; font-weight:500; line-height:1.45; color:var(--ink-body); margin-top:8px;">
+                Sick seniors and rural visitors cannot type English forms, noisy rooms kill speaker privacy, and
+                overburdened doctors abandon EHRs that add clicks.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.04em; color:var(--ink-muted);">SOURCES: BMJ OPEN
+            67-COUNTRY REVIEW (INDIA AVG CONSULT: 2 MIN) · INDIAN HOSPITAL OPD WAIT STUDIES</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--forest-deep);">SLIDE 02 /
+              10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:31px;"></div>
+              <div class="progress-dot" style="left:25px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 03 · THE SOLUTION (13-MIN VOICE-FIRST LOOP)                -->
+      <!-- ================================================================ -->
+      <section class="slide slide-light" data-slide="3" data-theme="light" data-title="The Solution — 13-Minute Loop">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--forest);"></span><span style="background:var(--forest);"></span>
+              <span style="background:var(--forest);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700;">DocDrop</span>
+            <div class="pipe" style="background:var(--forest);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted);">03 / THE
+              SOLUTION</span>
+          </div>
+          <div class="top-pill" style="border:1.5px solid rgba(54,71,52,0.45); color:var(--forest-deep);">RUBRIC 01 ·
+            SOLUTION</div>
+        </div>
+        <div class="top-rule" style="background:rgba(54,71,52,0.22);"></div>
+
+        <div class="summary-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--crimson);">● 13-MINUTE VOICE OPD LOOP</span>
+          </div>
+          <div class="summary-line1">
+            <span>DocDrop turns dead wait time into</span>
+            <span class="pill-sage">2-MIN VOICE INTAKE</span>
+            <span>and</span>
+            <span class="pill-forest">15-sec 6-in-1 sign-off</span>
+          </div>
+          <div class="summary-line2">99+ languages auto-detected via Wispr Flow plugin — QR web, pre-booking &amp; automated AI voice call.</div>
+        </div>
+
+        <!-- 4-Stage Horizontal Strip -->
+        <div
+          style="position:absolute; left:88px; right:88px; top:328px; display:grid; grid-template-columns:repeat(4,1fr); gap:28px; padding-bottom:26px; border-bottom:1.5px solid rgba(54,71,52,0.18);">
+          <div class="anim" style="--d:2;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:13px; height:13px; border-radius:999px; background:var(--sage); flex-shrink:0;"></span>
+              <span class="f-mono"
+                style="font-size:16.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; white-space:nowrap;">01
+                · MIN 00</span>
+              <span style="flex:1; height:1.5px; background:rgba(54,71,52,0.25);"></span>
+            </div>
+            <div style="font-size:25px; font-weight:700; color:var(--forest-deep); margin-top:14px;">Voice Reception
+            </div>
+            <p style="font-size:20px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">10-sec
+              Wispr registration; phone/ABHA kills paper OPD cards.</p>
+          </div>
+          <div class="anim" style="--d:3;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:13px; height:13px; border-radius:999px; background:var(--sage); flex-shrink:0;"></span>
+              <span class="f-mono"
+                style="font-size:16.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; white-space:nowrap;">02
+                · MIN 02–10</span>
+              <span style="flex:1; height:1.5px; background:rgba(54,71,52,0.25);"></span>
+            </div>
+            <div style="font-size:25px; font-weight:700; color:var(--forest-deep); margin-top:14px;">Waiting-Room Voice
+            </div>
+            <p style="font-size:20px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">AI voice
+              call (/call &amp; /pre-book) auto-locks language on Turn 1.</p>
+          </div>
+          <div class="anim" style="--d:4;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span
+                style="width:13px; height:13px; border-radius:999px; background:var(--crimson); flex-shrink:0;"></span>
+              <span class="f-mono"
+                style="font-size:16.5px; font-weight:700; color:var(--crimson); letter-spacing:0.07em; white-space:nowrap;">03
+                · MIN 10–13</span>
+              <span style="flex:1; height:1.5px; background:rgba(54,71,52,0.25);"></span>
+            </div>
+            <div style="font-size:25px; font-weight:700; color:var(--forest-deep); margin-top:14px;">10-Sec Brief &amp;
+              Cabin</div>
+            <p style="font-size:20px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">English
+              doctor brief, snippets, notetaker &amp; live pharmacy Rx sync.</p>
+          </div>
+          <div class="anim" style="--d:5;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span
+                style="width:13px; height:13px; border-radius:999px; background:var(--forest); flex-shrink:0;"></span>
+              <span class="f-mono"
+                style="font-size:16.5px; font-weight:700; color:var(--forest); letter-spacing:0.07em; white-space:nowrap;">04
+                · MIN 13</span>
+            </div>
+            <div style="font-size:25px; font-weight:700; color:var(--forest-deep); margin-top:14px;">1-Voice Sign-Off
+            </div>
+            <p style="font-size:20px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">One
+              spoken command dispatches all 6 post-consult steps.</p>
+          </div>
+        </div>
+
+        <!-- Bottom 3 Tactile 3D-Tilt Liquid-Glass Artifacts -->
+        <div
+          style="position:absolute; left:88px; right:88px; top:540px; height:392px; display:flex; align-items:center; gap:20px;">
+          <div class="anim tilt-card glass-paper"
+            style="--d:4; width:520px; height:100%; border-radius:22px; border:1.5px solid rgba(54,71,52,0.25); padding:26px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div
+                style="display:flex; align-items:center; justify-content:space-between; padding-bottom:18px; border-bottom:1.5px solid rgba(54,71,52,0.2);">
+                <span class="f-mono" style="font-size:16.5px; font-weight:700; letter-spacing:0.06em;">OPD TOKEN
+                  #A-04</span>
+                <span class="f-mono"
+                  style="padding:6px 14px; border-radius:999px; background:var(--forest); color:var(--ivory); font-size:15px; font-weight:700;">WAIT
+                  ~18m</span>
+              </div>
+              <div style="font-size:24px; font-weight:700; margin-top:22px;">Returning Patient Matched</div>
+              <p style="font-size:20px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:8px;">Prior Rx &amp; allergies auto-loaded via phone (ABHA-ready).</p>
+              <div style="display:flex; gap:12px; margin-top:26px;">
+                <span class="f-mono"
+                  style="padding:10px 16px; border-radius:10px; background:var(--ivory); border:1.25px solid rgba(54,71,52,0.3); font-size:15.5px; font-weight:700;">A
+                  · PRE-BOOK VOICE</span>
+                <span class="f-mono"
+                  style="padding:10px 16px; border-radius:10px; background:var(--ivory); border:1.25px solid rgba(54,71,52,0.3); font-size:15.5px; font-weight:700;">B
+                  · AI VOICE CALL</span>
+              </div>
+            </div>
+            <div class="f-mono"
+              style="padding-top:18px; border-top:1.5px solid rgba(54,71,52,0.16); font-size:15px; font-weight:700; letter-spacing:0.04em; color:var(--sage);">
+              HANDSET PRIVACY · NEVER DIAGNOSES</div>
+          </div>
+
+          <div class="anim spine-beam f-mono"
+            style="--d:5; padding:12px 16px; border-radius:999px; background:var(--forest); color:var(--ivory); font-size:17px; font-weight:700; flex-shrink:0;">
+            2m →</div>
+
+          <div class="anim tilt-card glass-paper"
+            style="--d:5; flex:1; height:100%; border-radius:22px; border:1.5px solid rgba(54,71,52,0.25); padding:26px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div
+                style="display:flex; align-items:center; justify-content:space-between; padding-bottom:18px; border-bottom:1.5px solid rgba(54,71,52,0.2);">
+                <span class="f-mono" style="font-size:16.5px; font-weight:700; letter-spacing:0.06em;">10-SEC DOCTOR
+                  BRIEF</span>
+                <span class="f-mono"
+                  style="padding:6px 14px; border-radius:999px; background:var(--crimson); color:var(--paper); font-size:15px; font-weight:700; display:inline-flex; align-items:center;"><span
+                    class="pulse-beacon"></span>RED FLAG PINNED</span>
+              </div>
+              <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
+                <span class="f-mono"
+                  style="padding:8px 14px; border-radius:8px; background:var(--ivory); font-size:16px; font-weight:700;">BP
+                  148/92</span>
+                <span class="f-mono"
+                  style="padding:8px 14px; border-radius:8px; background:rgba(163,59,46,0.14); color:var(--crimson); font-size:16px; font-weight:700;">SpO2
+                  94%</span>
+                <span class="f-mono"
+                  style="padding:8px 14px; border-radius:8px; background:rgba(138,95,23,0.16); color:var(--ochre); font-size:16px; font-weight:700;">PENICILLIN
+                  ALLERGY</span>
+              </div>
+              <div class="f-mono"
+                style="font-size:15px; font-weight:700; letter-spacing:0.06em; color:var(--sage); margin-top:24px;">
+                AUTO-CLEANED SELF-CORRECTION &amp; NEGATION</div>
+              <div style="font-size:23px; font-weight:700; color:var(--forest-deep); margin-top:6px;">“Monday no wait Tuesday” → Tuesday · “Bukhar nahi hai” kept</div>
+              <div style="font-size:19.5px; font-weight:500; color:var(--ink-body); margin-top:8px;">Patient's own words preserved; missing answers stay flagged.</div>
+            </div>
+            <div class="f-mono"
+              style="padding-top:18px; border-top:1.5px solid rgba(54,71,52,0.16); font-size:15px; font-weight:700; letter-spacing:0.04em; color:var(--forest-deep);">
+              WISPR FLOW PLUGIN · SNIPPETS · NOTETAKER</div>
+          </div>
+
+          <div class="anim tilt-card glass-forest spine-beam"
+            style="--d:6; width:442px; height:100%; border-radius:22px; color:var(--ivory); padding:26px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="f-mono"
+                style="font-size:15.5px; font-weight:700; letter-spacing:0.08em; color:var(--sage-light);">ONE-VOICE
+                SIGN-OFF</div>
+              <div class="f-anton"
+                style="font-size:50px; line-height:1.02; margin-top:4px; padding-bottom:14px; border-bottom:1.5px solid rgba(229,232,206,0.24);">
+                6-IN-1 DISPATCH</div>
+            </div>
+            <div
+              style="display:flex; flex-direction:column; gap:13px; font-size:19.5px; font-weight:600; color:var(--ivory);">
+              <div><span class="f-mono" style="color:var(--sage-light); margin-right:10px;">01</span>ABDM-Ready Rx + Pill Audio</div>
+              <div><span class="f-mono" style="color:var(--sage-light); margin-right:10px;">02</span>Lab &amp; FEFO
+                Pharmacy Routing</div>
+              <div><span class="f-mono" style="color:var(--sage-light); margin-right:10px;">03</span>GST Bill + Dynamic
+                UPI QR</div>
+              <div><span class="f-mono" style="color:var(--sage-light); margin-right:10px;">04</span>OPD &amp; GST
+                Registers</div>
+              <div><span class="f-mono" style="color:var(--sage-light); margin-right:10px;">05</span>Day-3 Voice / WA
+                Follow-Up</div>
+              <div><span class="f-mono" style="color:var(--sage-light); margin-right:10px;">06</span>Low-Stock Supplier
+                Alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.04em; color:var(--ink-muted);">99-LANG AUTO-DETECT · WISPR FLOW PLUGIN · DETERMINISTIC CLINICAL CORE</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--forest-deep);">SLIDE 03 /
+              10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:47px;"></div>
+              <div class="progress-dot" style="left:41px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 04 · TECH STACK, CLINICAL SAFETY & WORKING PROOF           -->
+      <!-- ================================================================ -->
+      <section class="slide slide-dark" data-slide="4" data-theme="dark" data-title="Tech Stack & Clinical Safety">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--ivory);"></span><span style="background:var(--ivory);"></span>
+              <span style="background:var(--ivory);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700; color:var(--ivory);">DocDrop</span>
+            <div class="pipe" style="background:var(--ivory);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--sage-light);">04 / TECH STACK
+              &amp; CLINICAL SAFETY</span>
+          </div>
+          <div class="top-pill"
+            style="border:1.5px solid rgba(229,232,206,0.45); color:var(--ivory); background:rgba(30,41,29,0.4);">BUILT
+            &amp; VERIFIED</div>
+        </div>
+        <div class="top-rule" style="background:rgba(229,232,206,0.22);"></div>
+
+        <div class="summary-band dark-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--sage-light);">● BUILT FOR TRUST ON D-DAY &amp; IN CLINICS</span>
+          </div>
+          <div class="summary-line1">
+            <span>Voice AI cleans speech —</span>
+            <span class="pill-ivory">CODE-VERIFIED RULES</span>
+            <span>protect</span>
+            <span class="pill-crimson">every clinical decision</span>
+          </div>
+          <div class="summary-line2">Working prototype on Next.js 14, TypeScript &amp; PostgreSQL 16 — zero AI diagnosis,
+            strict clinic privacy.</div>
+        </div>
+
+        <!-- Left 3 Clean, Easy-to-Speak Pillars -->
+        <div
+          style="position:absolute; left:88px; top:344px; width:910px; height:576px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div class="anim"
+            style="--d:2; display:flex; align-items:center; gap:30px; padding-bottom:32px; border-bottom:1.5px solid rgba(229,232,206,0.2);">
+            <div class="f-anton"
+              style="font-size:58px; line-height:0.95; color:var(--ivory); width:188px; flex-shrink:0;">SAFE</div>
+            <div>
+              <div style="font-size:27px; font-weight:700; color:var(--ivory);">Zero-Hallucination Safety Checks</div>
+              <p
+                style="font-size:21px; font-weight:500; line-height:1.4; color:rgba(229,232,206,0.9); margin-top:6px;">
+                Allergies, duplicate salts &amp; child dosing are verified by deterministic code — never guessed by AI.
+              </p>
+            </div>
+          </div>
+
+          <div class="anim"
+            style="--d:3; display:flex; align-items:center; gap:30px; padding-bottom:32px; border-bottom:1.5px solid rgba(229,232,206,0.2);">
+            <div class="f-anton"
+              style="font-size:58px; line-height:0.95; color:var(--sage-light); width:188px; flex-shrink:0;">PRIVATE
+            </div>
+            <div>
+              <div style="font-size:27px; font-weight:700; color:var(--ivory);">DPDP &amp; ABDM-Ready Isolation</div>
+              <p
+                style="font-size:21px; font-weight:500; line-height:1.4; color:rgba(229,232,206,0.9); margin-top:6px;">
+                Each clinic &amp; staff role sees only its own scope, backed by database row-level security &amp; audit
+                logs.</p>
+            </div>
+          </div>
+
+          <div class="anim" style="--d:4; display:flex; align-items:center; gap:30px;">
+            <div class="f-anton"
+              style="font-size:58px; line-height:0.95; color:var(--ivory); width:188px; flex-shrink:0;">RELIABLE</div>
+            <div>
+              <div style="font-size:27px; font-weight:700; color:var(--ivory);">Pharmacy &amp; Billing Guardrails</div>
+              <p
+                style="font-size:21px; font-weight:500; line-height:1.4; color:rgba(229,232,206,0.9); margin-top:6px;">
+                Earliest-expiry (FEFO) stock dispensing and clear alerts on unpriced medicines or unreviewed labs.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Pinned Pale Ivory Tech Stack & Proof Card -->
+        <div class="anim tilt-card glass-ivory-on-dark"
+          style="--d:3; position:absolute; left:1060px; top:336px; width:772px; height:596px; border-radius:26px; color:var(--forest-deep); padding:34px 44px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding-bottom:18px; border-bottom:1.5px solid rgba(54,71,52,0.2);">
+            <span class="f-mono"
+              style="font-size:16px; font-weight:700; letter-spacing:0.09em; color:var(--ink-muted);">WORKING PROTOTYPE
+              &amp; STACK</span>
+            <span class="f-mono"
+              style="padding:7px 16px; border-radius:999px; background:var(--forest); color:var(--ivory); font-size:14.5px; font-weight:700; display:inline-flex; align-items:center;"><span
+                class="pulse-beacon" style="background:#9EE29B;"></span>RUNNING LOCALLY</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; flex:1; padding:10px 0;">
+            <div
+              style="padding:18px 24px 16px 0; border-right:1.5px solid rgba(54,71,52,0.18); border-bottom:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton"
+                style="font-size:56px; line-height:1; color:var(--forest-deep); white-space:nowrap;" data-ticker="6"
+                data-suffix=" PORTALS">6 PORTALS</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; margin-top:10px;">
+                ROLE-BASED VIEWS</div>
+              <div style="font-size:19px; font-weight:500; color:var(--ink-body); margin-top:6px;">Reception, Patient,
+                Doctor, Pharmacy, Pre-Book &amp; AI Call</div>
+            </div>
+            <div style="padding:18px 0 16px 28px; border-bottom:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton"
+                style="font-size:56px; line-height:1; color:var(--forest-deep); white-space:nowrap;" data-ticker="43"
+                data-suffix=" ROUTES">43 ROUTES</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; margin-top:10px;">
+                BACKEND ENDPOINTS</div>
+              <div style="font-size:19px; font-weight:500; color:var(--ink-body); margin-top:6px;">REST APIs + /ws/call
+                WebSocket &amp; Pharmacy sync</div>
+            </div>
+            <div style="padding:22px 24px 10px 0; border-right:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton"
+                style="font-size:56px; line-height:1; color:var(--forest-deep); white-space:nowrap;" data-ticker="59"
+                data-suffix=" / 59">59 / 59</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; margin-top:10px;">
+                AUTOMATED TESTS</div>
+              <div style="font-size:19px; font-weight:500; color:var(--ink-body); margin-top:6px;">Core, Wispr
+                all-portal (6/6) &amp; /ws/call E2E (5/5)</div>
+            </div>
+            <div style="padding:22px 0 10px 28px;">
+              <div class="f-anton" style="font-size:56px; line-height:1; color:var(--crimson); white-space:nowrap;">₹0
+                AI</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--crimson); letter-spacing:0.07em; margin-top:10px;">
+                SAFETY ENGINE COST</div>
+              <div style="font-size:19px; font-weight:500; color:var(--ink-body); margin-top:6px;">Clinical checks run
+                locally with zero LLM tokens</div>
+            </div>
+          </div>
+
+          <div style="padding-top:18px; border-top:1.5px solid rgba(54,71,52,0.2);">
+            <div class="f-mono"
+              style="font-size:13.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted); margin-bottom:10px;">
+              CORE TECH STACK</div>
+            <div style="display:flex; gap:8px; flex-wrap:nowrap;">
+              <span class="f-mono"
+                style="padding:7px 12px; border-radius:8px; background:var(--paper); border:1px solid rgba(54,71,52,0.25); font-size:14px; font-weight:700; white-space:nowrap;">Next.js
+                14</span>
+              <span class="f-mono"
+                style="padding:7px 12px; border-radius:8px; background:var(--paper); border:1px solid rgba(54,71,52,0.25); font-size:14px; font-weight:700; white-space:nowrap;">TypeScript</span>
+              <span class="f-mono"
+                style="padding:7px 12px; border-radius:8px; background:var(--paper); border:1px solid rgba(54,71,52,0.25); font-size:14px; font-weight:700; white-space:nowrap;">Postgres
+                16 RLS</span>
+              <span class="f-mono"
+                style="padding:7px 12px; border-radius:8px; background:var(--paper); border:1px solid rgba(54,71,52,0.25); font-size:14px; font-weight:700; white-space:nowrap;">Wispr
+                Flow</span>
+              <span class="f-mono"
+                style="padding:7px 12px; border-radius:8px; background:var(--paper); border:1px solid rgba(54,71,52,0.25); font-size:14px; font-weight:700; white-space:nowrap;">Zod
+                + Docker</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.04em; color:var(--sage-light);">VOICE AI FOR
+            CAPTURE · DETERMINISTIC CODE FOR SAFETY · POSTGRESQL 16 FOR PRIVACY</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--ivory);">SLIDE 04 / 10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:62px;"></div>
+              <div class="progress-dot" style="left:56px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 05 · WHO IT IS FOR (4 CONNECTED ROLES)                     -->
+      <!-- ================================================================ -->
+      <section class="slide slide-light" data-slide="5" data-theme="light" data-title="Who It Is For — 4 OPD Roles">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--forest);"></span><span style="background:var(--forest);"></span>
+              <span style="background:var(--forest);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700;">DocDrop</span>
+            <div class="pipe" style="background:var(--forest);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted);">05 / WHO IT IS
+              FOR</span>
+          </div>
+          <div class="top-pill" style="border:1.5px solid rgba(54,71,52,0.45); color:var(--forest-deep);">RUBRIC 02 ·
+            TARGET USERS</div>
+        </div>
+        <div class="top-rule" style="background:rgba(54,71,52,0.22);"></div>
+
+        <div class="summary-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--crimson);">● FOUR CONNECTED CLINIC GROUPS</span>
+          </div>
+          <div class="summary-line1">
+            <span>Built for</span>
+            <span class="pill-sage">4 BHARAT OPD ROLES</span>
+            <span>— clinics buy for speed; everyone adopts because</span>
+            <span class="pill-forest">nobody types</span>
+          </div>
+          <div class="summary-line2">From feature-phone senior citizens in waiting rooms to doctors seeing 50–100+
+            patients a day across urban &amp; rural India.</div>
+        </div>
+
+        <div
+          style="position:absolute; left:88px; right:88px; top:332px; height:600px; display:grid; grid-template-columns:repeat(4,1fr); gap:24px;">
+          <div class="anim tilt-card glass-paper"
+            style="--d:2; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:30px 28px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span class="f-anton" style="font-size:56px; line-height:0.9; color:var(--sage);">01</span>
+                <span class="f-mono"
+                  style="padding:5px 12px; border-radius:999px; background:var(--ivory); font-size:13.5px; font-weight:700; color:var(--forest-deep);">END
+                  USER</span>
+              </div>
+              <div style="font-size:25px; font-weight:700; color:var(--forest-deep); margin-top:14px;">Patients &amp;
+                Caregivers</div>
+              <div style="font-size:17.5px; font-weight:600; color:var(--sage); margin-top:4px;">Seniors · Pediatric
+                parents · Feature-phone visitors</div>
+              <div style="margin-top:26px; padding-top:20px; border-top:1.5px solid rgba(54,71,52,0.16);">
+                <div class="f-mono"
+                  style="font-size:14px; font-weight:700; color:var(--crimson); letter-spacing:0.08em;">BEFORE</div>
+                <p style="font-size:19px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:6px;">
+                  60-min idle wait, English typing barrier &amp; lost paper OPD cards.</p>
+              </div>
+              <div style="margin-top:22px; padding-top:20px; border-top:1.5px solid rgba(54,71,52,0.16);">
+                <div class="f-mono"
+                  style="font-size:14px; font-weight:700; color:var(--forest); letter-spacing:0.08em;">WITH DOCDROP
+                </div>
+                <p style="font-size:19px; font-weight:600; line-height:1.4; color:var(--forest-deep); margin-top:6px;">
+                  Speak naturally in 99+ auto-detected languages via /call or /pre-book.</p>
+              </div>
+            </div>
+            <div class="f-mono"
+              style="font-size:14px; font-weight:700; color:var(--ink-muted); padding-top:14px; border-top:1.5px solid rgba(54,71,52,0.14);">
+              ZERO SMARTPHONE REQUIRED</div>
+          </div>
+
+          <div class="anim tilt-card glass-forest spine-beam"
+            style="--d:3; border-radius:22px; color:var(--ivory); padding:30px 28px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span class="f-anton" style="font-size:56px; line-height:0.9; color:var(--ivory);">02</span>
+                <span class="f-mono"
+                  style="padding:5px 12px; border-radius:999px; background:var(--ivory); font-size:13.5px; font-weight:700; color:var(--forest-deep);">CHAMPION</span>
+              </div>
+              <div style="font-size:25px; font-weight:700; color:var(--ivory); margin-top:14px;">OPD Doctors</div>
+              <div style="font-size:17.5px; font-weight:600; color:var(--sage-light); margin-top:4px;">GPs ·
+                Pediatricians · 40–100+ pts/day</div>
+              <div style="margin-top:26px; padding-top:20px; border-top:1.5px solid rgba(229,232,206,0.2);">
+                <div class="f-mono" style="font-size:14px; font-weight:700; color:#F2A79D; letter-spacing:0.08em;">
+                  BEFORE</div>
+                <p
+                  style="font-size:19px; font-weight:500; line-height:1.4; color:rgba(229,232,206,0.88); margin-top:6px;">
+                  Half of every 2–3 min visit wasted asking repeat intake questions.</p>
+              </div>
+              <div style="margin-top:22px; padding-top:20px; border-top:1.5px solid rgba(229,232,206,0.2);">
+                <div class="f-mono"
+                  style="font-size:14px; font-weight:700; color:var(--sage-light); letter-spacing:0.08em;">WITH DOCDROP
+                </div>
+                <p style="font-size:19px; font-weight:600; line-height:1.4; color:var(--ivory); margin-top:6px;">10-sec
+                  English Brief, red-flag queue &amp; 15-sec voice sign-off.</p>
+              </div>
+            </div>
+            <div class="f-mono"
+              style="font-size:14px; font-weight:700; color:var(--sage-light); padding-top:14px; border-top:1.5px solid rgba(229,232,206,0.2);">
+              50% DOCUMENTATION TIME CUT</div>
+          </div>
+
+          <div class="anim tilt-card glass-paper"
+            style="--d:4; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:30px 28px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span class="f-anton" style="font-size:56px; line-height:0.9; color:var(--sage);">03</span>
+                <span class="f-mono"
+                  style="padding:5px 12px; border-radius:999px; background:var(--ivory); font-size:13.5px; font-weight:700; color:var(--forest-deep);">DAILY
+                  OPS</span>
+              </div>
+              <div style="font-size:25px; font-weight:700; color:var(--forest-deep); margin-top:14px;">Clinic Staff
+              </div>
+              <div style="font-size:17.5px; font-weight:600; color:var(--sage); margin-top:4px;">Reception · Nurses ·
+                Pharmacy &amp; Lab</div>
+              <div style="margin-top:26px; padding-top:20px; border-top:1.5px solid rgba(54,71,52,0.16);">
+                <div class="f-mono"
+                  style="font-size:14px; font-weight:700; color:var(--crimson); letter-spacing:0.08em;">BEFORE</div>
+                <p style="font-size:19px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:6px;">
+                  Manual registers, illegible prescriptions &amp; blind stock tracking.</p>
+              </div>
+              <div style="margin-top:22px; padding-top:20px; border-top:1.5px solid rgba(54,71,52,0.16);">
+                <div class="f-mono"
+                  style="font-size:14px; font-weight:700; color:var(--forest); letter-spacing:0.08em;">WITH DOCDROP
+                </div>
+                <p style="font-size:19px; font-weight:600; line-height:1.4; color:var(--forest-deep); margin-top:6px;">
+                  99-lang voice dictation, live Doctor→Pharmacy Rx &amp; FEFO stock.</p>
+              </div>
+            </div>
+            <div class="f-mono"
+              style="font-size:14px; font-weight:700; color:var(--ink-muted); padding-top:14px; border-top:1.5px solid rgba(54,71,52,0.14);">
+              6 ROLE-SCOPED PORTALS</div>
+          </div>
+
+          <div class="anim tilt-card glass-paper"
+            style="--d:5; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:30px 28px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span class="f-anton" style="font-size:56px; line-height:0.9; color:var(--crimson);">04</span>
+                <span class="f-mono"
+                  style="padding:5px 12px; border-radius:999px; background:rgba(163,59,46,0.12); font-size:13.5px; font-weight:700; color:var(--crimson);">PAYING
+                  BUYER</span>
+              </div>
+              <div style="font-size:25px; font-weight:700; color:var(--forest-deep); margin-top:14px;">Clinic &amp; OPD
+                Admins</div>
+              <div style="font-size:17.5px; font-weight:600; color:var(--sage); margin-top:4px;">Solo Clinics ·
+                Polyclinics · Hospital OPDs</div>
+              <div style="margin-top:26px; padding-top:20px; border-top:1.5px solid rgba(54,71,52,0.16);">
+                <div class="f-mono"
+                  style="font-size:14px; font-weight:700; color:var(--crimson); letter-spacing:0.08em;">BEFORE</div>
+                <p style="font-size:19px; font-weight:500; line-height:1.4; color:var(--ink-body); margin-top:6px;">No
+                  IT team, revenue leakage, stockouts &amp; zero audit trail.</p>
+              </div>
+              <div style="margin-top:22px; padding-top:20px; border-top:1.5px solid rgba(54,71,52,0.16);">
+                <div class="f-mono"
+                  style="font-size:14px; font-weight:700; color:var(--forest); letter-spacing:0.08em;">WITH DOCDROP
+                </div>
+                <p style="font-size:19px; font-weight:600; line-height:1.4; color:var(--forest-deep); margin-top:6px;">
+                  Hinglish automation rules, nightly voice ops brief &amp; UPI/GST ledger.</p>
+              </div>
+            </div>
+            <div class="f-mono"
+              style="font-size:14px; font-weight:700; color:var(--crimson); padding-top:14px; border-top:1.5px solid rgba(54,71,52,0.14);">
+              ZERO ENTERPRISE IT NEEDED</div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.04em; color:var(--ink-muted);">MULTI-TENANT
+            WORKSPACES · SOLO CLINICS · MULTI-DOCTOR POLYCLINICS · MID-SIZED HOSPITAL OPDS</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--forest-deep);">SLIDE 05 /
+              10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:78px;"></div>
+              <div class="progress-dot" style="left:72px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 06 · MARKET OPPORTUNITY (BOTTOM-UP INDIA MATH)             -->
+      <!-- ================================================================ -->
+      <section class="slide slide-light" data-slide="6" data-theme="light"
+        data-title="Market Size — Bottom-Up India Math">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--forest);"></span><span style="background:var(--forest);"></span>
+              <span style="background:var(--forest);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700;">DocDrop</span>
+            <div class="pipe" style="background:var(--forest);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted);">06 / MARKET
+              OPPORTUNITY</span>
+          </div>
+          <div class="top-pill" style="border:1.5px solid rgba(54,71,52,0.45); color:var(--forest-deep);">RUBRIC 02 ·
+            HOW MANY</div>
+        </div>
+        <div class="top-rule" style="background:rgba(54,71,52,0.22);"></div>
+
+        <div class="summary-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--crimson);">● BOTTOM-UP INDIA OPD SIZING</span>
+          </div>
+          <div class="summary-line1">
+            <span>India's</span>
+            <span class="pill-sage">3.6+ LAKH FACILITIES</span>
+            <span>and</span>
+            <span class="pill-sage">13.86L+ DOCTORS</span>
+            <span>anchor a</span>
+            <span class="pill-forest">₹1,700+ Cr OPD SaaS market</span>
+          </div>
+          <div class="summary-line2">Transparent bottom-up math from official MoHFW / NMC &amp; ABDM registries using
+            illustrative demo SaaS pricing.</div>
+        </div>
+
+        <div
+          style="position:absolute; left:88px; top:332px; width:1006px; height:600px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div class="anim tilt-card glass-paper"
+            style="--d:2; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:28px 34px; display:flex; align-items:center; justify-content:space-between; gap:24px;">
+            <div style="width:236px; flex-shrink:0;">
+              <div class="f-mono" style="font-size:14.5px; font-weight:700; color:var(--sage); letter-spacing:0.1em;">
+                TAM · ANNUAL</div>
+              <div class="f-anton"
+                style="font-size:54px; line-height:0.95; color:var(--forest-deep); margin-top:6px; white-space:nowrap;"
+                data-ticker="1700" data-prefix="₹" data-suffix="+ Cr">₹1,700+ Cr</div>
+            </div>
+            <div style="flex:1; padding-left:28px; border-left:1.5px solid rgba(54,71,52,0.18);">
+              <div style="font-size:23px; font-weight:700; color:var(--forest-deep);">All Registered Indian Clinics
+                &amp; OPD Facilities</div>
+              <div class="f-mono" style="font-size:16px; font-weight:700; color:var(--sage); margin-top:6px;">3.6+ lakh
+                ABDM HFR facilities × ₹4,000/mo demo ARPU</div>
+              <div style="font-size:18.5px; font-weight:500; color:var(--ink-body); margin-top:4px;">Backed by 13.86L+ NMC allopathic doctors (~11.1L active) + 7.51L AYUSH.</div>
+            </div>
+          </div>
+
+          <div class="anim tilt-card glass-paper"
+            style="--d:3; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:28px 34px; display:flex; align-items:center; justify-content:space-between; gap:24px; margin-left:36px;">
+            <div style="width:236px; flex-shrink:0;">
+              <div class="f-mono" style="font-size:14.5px; font-weight:700; color:var(--forest); letter-spacing:0.1em;">
+                SAM · ANNUAL</div>
+              <div class="f-anton"
+                style="font-size:54px; line-height:0.95; color:var(--forest-deep); margin-top:6px; white-space:nowrap;"
+                data-ticker="600" data-prefix="₹" data-suffix=" Cr">₹600 Cr</div>
+            </div>
+            <div style="flex:1; padding-left:28px; border-left:1.5px solid rgba(54,71,52,0.18);">
+              <div style="font-size:23px; font-weight:700; color:var(--forest-deep);">High-Volume Urban &amp; Tier-2/3
+                Private OPDs</div>
+              <div class="f-mono" style="font-size:16px; font-weight:700; color:var(--forest); margin-top:6px;">
+                ~1,00,000 busy clinics (40–100+ pts/day) × ₹5,000/mo avg</div>
+              <div style="font-size:18.5px; font-weight:500; color:var(--ink-body); margin-top:4px;">Independent OPDs,
+                pediatric clinics, polyclinics &amp; mid-sized hospitals.</div>
+            </div>
+          </div>
+
+          <div class="anim tilt-card glass-forest spine-beam"
+            style="--d:4; border-radius:22px; color:var(--ivory); padding:28px 34px; display:flex; align-items:center; justify-content:space-between; gap:24px; margin-left:72px;">
+            <div style="width:236px; flex-shrink:0;">
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--sage-light); letter-spacing:0.1em;">24-MONTH SOM
+              </div>
+              <div class="f-anton"
+                style="font-size:54px; line-height:0.95; color:var(--ivory); margin-top:6px; white-space:nowrap;">₹6 Cr
+                ARR</div>
+            </div>
+            <div style="flex:1; padding-left:28px; border-left:1.5px solid rgba(229,232,206,0.24);">
+              <div style="font-size:23px; font-weight:700; color:var(--ivory);">Initial 1% Wedge — 1,000 Paying Clinics
+              </div>
+              <div class="f-mono" style="font-size:16px; font-weight:700; color:var(--sage-light); margin-top:6px;">
+                1,000 clinics × ₹5,000/mo avg ≈ 1.5M+ monthly visits</div>
+              <div style="font-size:18.5px; font-weight:500; color:rgba(229,232,206,0.88); margin-top:4px;">Achievable
+                across 3–5 Indian city clusters before national scale.</div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style="position:absolute; left:1130px; top:332px; width:702px; height:600px; display:flex; flex-direction:column; gap:22px;">
+          <div class="anim tilt-card glass-paper"
+            style="--d:3; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:26px 32px;">
+            <div class="f-mono"
+              style="font-size:15px; font-weight:700; letter-spacing:0.09em; color:var(--ink-muted); padding-bottom:14px; border-bottom:1.5px solid rgba(54,71,52,0.16);">
+              VERIFIED INDIA DIGITAL HEALTH TAILWINDS</div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:18px;">
+              <div>
+                <div class="f-anton" style="font-size:48px; line-height:1; color:var(--forest-deep);">13.86L+</div>
+                <div style="font-size:16.5px; font-weight:600; color:var(--ink-body); margin-top:6px;">NMC registered
+                  doctors</div>
+              </div>
+              <div>
+                <div class="f-anton" style="font-size:48px; line-height:1; color:var(--forest-deep);">3.6–5.3L</div>
+                <div style="font-size:16.5px; font-weight:600; color:var(--ink-body); margin-top:6px;">ABDM HFR
+                  facilities</div>
+              </div>
+              <div>
+                <div class="f-anton" style="font-size:48px; line-height:1; color:var(--crimson);">74–90Cr+</div>
+                <div style="font-size:16.5px; font-weight:600; color:var(--ink-body); margin-top:6px;">ABHA Health IDs
+                  live</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="anim tilt-card glass-paper"
+            style="--d:4; flex:1; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:26px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1.5px solid rgba(54,71,52,0.16);">
+              <span class="f-mono"
+                style="font-size:15px; font-weight:700; letter-spacing:0.09em; color:var(--ink-muted);">DEMO SAAS
+                TIERS</span>
+              <span class="f-mono"
+                style="padding:5px 12px; border-radius:999px; background:var(--ivory); font-size:13.5px; font-weight:700; color:var(--forest-deep);">PROTOTYPE
+                STAGE</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:18px; margin-top:14px;">
+              <div
+                style="display:flex; justify-content:space-between; align-items:baseline; padding-bottom:16px; border-bottom:1.5px solid rgba(54,71,52,0.14);">
+                <div>
+                  <div style="font-size:22px; font-weight:700; color:var(--forest-deep);">Solo Clinic</div>
+                  <div style="font-size:17.5px; font-weight:500; color:var(--ink-body);">1 Doctor · Reception +
+                    QR/Callback intake</div>
+                </div>
+                <div class="f-anton" style="font-size:38px; color:var(--forest);">₹2,999<span class="f-mono"
+                    style="font-size:15px; font-weight:700; color:var(--ink-muted);">/mo</span></div>
+              </div>
+              <div
+                style="display:flex; justify-content:space-between; align-items:baseline; padding-bottom:16px; border-bottom:1.5px solid rgba(54,71,52,0.14);">
+                <div>
+                  <div style="font-size:22px; font-weight:700; color:var(--forest-deep);">Polyclinic <span
+                      class="f-mono"
+                      style="font-size:13px; padding:3px 8px; border-radius:6px; background:rgba(110,139,107,0.22); color:var(--forest-deep); margin-left:6px;">CORE</span>
+                  </div>
+                  <div style="font-size:17.5px; font-weight:500; color:var(--ink-body);">Up to 5 Doctors · All 6 portals + FEFO pharmacy</div>
+                </div>
+                <div class="f-anton" style="font-size:38px; color:var(--forest);">₹7,999<span class="f-mono"
+                    style="font-size:15px; font-weight:700; color:var(--ink-muted);">/mo</span></div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <div>
+                  <div style="font-size:22px; font-weight:700; color:var(--forest-deep);">Hospital OPD</div>
+                  <div style="font-size:17.5px; font-weight:500; color:var(--ink-body);">Multi-dept seats · Custom ERP +
+                    LAN deploy</div>
+                </div>
+                <div class="f-anton" style="font-size:38px; color:var(--crimson);">₹19,999+<span class="f-mono"
+                    style="font-size:15px; font-weight:700; color:var(--ink-muted);">/mo</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.04em; color:var(--ink-muted);">SOURCES: MOHFW /
+            NMC PARLIAMENT DATA (PIB 2024–26) · NHA ABDM HEALTH FACILITY &amp; ABHA REGISTRIES · ILLUSTRATIVE DEMO
+            PRICING</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--forest-deep);">SLIDE 06 /
+              10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:94px;"></div>
+              <div class="progress-dot" style="left:88px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 07 · DEPENDENCIES, COST & OUTAGE RESILIENCE                -->
+      <!-- ================================================================ -->
+      <section class="slide slide-light" data-slide="7" data-theme="light"
+        data-title="Dependencies & Outage Resilience">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--forest);"></span><span style="background:var(--forest);"></span>
+              <span style="background:var(--forest);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700;">DocDrop</span>
+            <div class="pipe" style="background:var(--forest);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted);">07 /
+              DEPENDENCIES &amp; RESILIENCE</span>
+          </div>
+          <div class="top-pill" style="border:1.5px solid rgba(54,71,52,0.45); color:var(--forest-deep);">RUBRIC 03 ·
+            WHAT IT DEPENDS ON</div>
+        </div>
+        <div class="top-rule" style="background:rgba(54,71,52,0.22);"></div>
+
+        <div class="summary-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--crimson);">● COST-SPIKE &amp; OUTAGE FAILOVER</span>
+          </div>
+          <div class="summary-line1">
+            <span>Every external voice or carrier tool is</span>
+            <span class="pill-sage">SWAPPABLE</span>
+            <span>— core clinical care runs with</span>
+            <span class="pill-crimson">zero downtime</span>
+          </div>
+          <div class="summary-line2">Our deterministic TypeScript + Postgres 16 RLS spine stays 100% live even if every
+            third-party AI or telecom API stops.</div>
+        </div>
+
+        <div class="anim glass-forest spine-beam"
+          style="--d:2; position:absolute; left:88px; right:88px; top:324px; height:86px; border-radius:18px; color:var(--ivory); padding:0 32px; display:flex; align-items:center; justify-content:space-between; gap:24px;">
+          <div style="display:flex; align-items:center; gap:20px;">
+            <span class="f-mono"
+              style="padding:7px 14px; border-radius:8px; background:var(--ivory); color:var(--forest-deep); font-size:14.5px; font-weight:700; letter-spacing:0.07em; white-space:nowrap;">IMMUTABLE
+              CORE SPINE</span>
+            <span style="font-size:20px; font-weight:600; color:var(--ivory);">Deterministic Triage ·
+              Allergy/Salt/Pediatric Safety · FEFO Pharmacy · SHA-256 Audit (Postgres 16 RLS)</span>
+          </div>
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:700; color:var(--sage-light); white-space:nowrap;">₹0 AI COST · 100%
+            LOCAL UPTIME</span>
+        </div>
+
+        <div class="anim tilt-card glass-paper"
+          style="--d:3; position:absolute; left:88px; right:88px; top:430px; height:504px; border-radius:22px; border:1.5px solid rgba(54,71,52,0.24); overflow:hidden; display:flex; flex-direction:column;">
+          <div class="f-mono"
+            style="display:grid; grid-template-columns:340px 270px 1fr 1fr; gap:20px; padding:18px 32px; background:rgba(54,71,52,0.1); border-bottom:1.5px solid rgba(54,71,52,0.2); font-size:14.5px; font-weight:700; letter-spacing:0.08em; color:var(--forest-deep);">
+            <div>DEPENDENCY &amp; SERVICE</div>
+            <div>ROLE IN DOCDROP</div>
+            <div style="color:var(--ochre);">IF COST SPIKES (CONTROL)</div>
+            <div style="color:var(--crimson);">IF IT STOPS WORKING (FALLBACK)</div>
+          </div>
+
+          <div
+            style="flex:1; display:grid; grid-template-columns:340px 270px 1fr 1fr; gap:20px; padding:18px 32px; align-items:center; border-bottom:1.5px solid rgba(54,71,52,0.15);">
+            <div>
+              <div style="font-size:21px; font-weight:700; color:var(--forest-deep);">Wispr Flow Plugin</div>
+              <div class="f-mono" style="font-size:14px; font-weight:700; color:var(--sage); margin-top:3px;">/api/voice/transcribe</div>
+            </div>
+            <div style="font-size:18.5px; font-weight:500; color:var(--ink-body);">99-lang auto-detect, self-correction, snippets &amp; notetaker</div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--forest-deep);">Runs on local <span
+                style="color:var(--ochre);">Metal whisper.cpp (₹0)</span> + Groq/Gemini fallback</div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--ink-body);"><span
+                style="color:var(--crimson); font-weight:700;">Zero-API-key local engine</span> + graceful manual &amp; snippet mode</div>
+          </div>
+
+          <div
+            style="flex:1; display:grid; grid-template-columns:340px 270px 1fr 1fr; gap:20px; padding:18px 32px; align-items:center; background:rgba(229,232,206,0.34); border-bottom:1.5px solid rgba(54,71,52,0.15);">
+            <div>
+              <div style="font-size:21px; font-weight:700; color:var(--forest-deep);">Exotel + Meta WhatsApp</div>
+              <div class="f-mono" style="font-size:14px; font-weight:700; color:var(--sage); margin-top:3px;">Queue:
+                callback_jobs</div>
+            </div>
+            <div style="font-size:18.5px; font-weight:500; color:var(--ink-body);">2-min feature-phone callback &amp;
+              Day-3 alerts</div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--forest-deep);">Shift waiting-room load to <span
+                style="color:var(--ochre);">₹0 QR Web Voice</span> on clinic Wi-Fi/4G</div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--ink-body);"><span
+                style="color:var(--crimson); font-weight:700;">Provider swap (Kaleyra/Twilio)</span> + SMS or printed QR
+              token slip</div>
+          </div>
+
+          <div
+            style="flex:1; display:grid; grid-template-columns:340px 270px 1fr 1fr; gap:20px; padding:18px 32px; align-items:center; border-bottom:1.5px solid rgba(54,71,52,0.15);">
+            <div>
+              <div style="font-size:21px; font-weight:700; color:var(--forest-deep);">Report OCR &amp; Regional TTS
+              </div>
+              <div class="f-mono" style="font-size:14px; font-weight:700; color:var(--sage); margin-top:3px;">
+                /api/patient/reports</div>
+            </div>
+            <div style="font-size:18.5px; font-weight:500; color:var(--ink-body);">Lab report parsing &amp; 76-voice
+              neural edge-tts audio</div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--forest-deep);">Use <span
+                style="color:var(--ochre);">edge-tts / cached IndicTTS</span> (Indian locales prioritized)</div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--ink-body);"><span
+                style="color:var(--crimson); font-weight:700;">Raw lab flagged needs_review</span> (never lost); text
+              pill card shown</div>
+          </div>
+
+          <div
+            style="flex:1; display:grid; grid-template-columns:340px 270px 1fr 1fr; gap:20px; padding:18px 32px; align-items:center; background:rgba(229,232,206,0.34);">
+            <div>
+              <div style="font-size:21px; font-weight:700; color:var(--forest-deep);">Cloud &amp; Database Stack</div>
+              <div class="f-mono" style="font-size:14px; font-weight:700; color:var(--sage); margin-top:3px;">Docker ·
+                Next.js · PG16</div>
+            </div>
+            <div style="font-size:18.5px; font-weight:500; color:var(--ink-body);">Open-source multi-tenant OPD runtime
+            </div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--forest-deep);">Zero cloud lock-in — runs on any
+              <span style="color:var(--ochre);">India VPS / cloud</span></div>
+            <div style="font-size:18.5px; font-weight:600; color:var(--ink-body);"><span
+                style="color:var(--crimson); font-weight:700;">Clinic LAN mini-PC deploy</span> keeps OPD running during
+              net outage</div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15px; font-weight:500; letter-spacing:0.04em; color:var(--ink-muted);">TRANSPARENT STATUS:
+            LOCAL 99-LANG VOICE ENGINE &amp; /WS/CALL LIVE TODAY (₹0 KEYS) · EXOTEL/META WA PENDING FOR TELECOM PILOT</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--forest-deep);">SLIDE 07 /
+              10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:109px;"></div>
+              <div class="progress-dot" style="left:103px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 08 · WHY WE WIN (COMPETITIVE MOAT)                         -->
+      <!-- ================================================================ -->
+      <section class="slide slide-light" data-slide="8" data-theme="light" data-title="Why We Win — Competitive Moat">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--forest);"></span><span style="background:var(--forest);"></span>
+              <span style="background:var(--forest);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700;">DocDrop</span>
+            <div class="pipe" style="background:var(--forest);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted);">08 / WHY WE
+              WIN</span>
+          </div>
+          <div class="top-pill" style="border:1.5px solid rgba(54,71,52,0.45); color:var(--forest-deep);">COMPETITIVE
+            MOAT</div>
+        </div>
+        <div class="top-rule" style="background:rgba(54,71,52,0.22);"></div>
+
+        <div class="summary-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--crimson);">● UNCONTESTED BHARAT POSITIONING</span>
+          </div>
+          <div class="summary-line1">
+            <span>Others digitize</span>
+            <span class="pill-sage">ENGLISH TYPING</span>
+            <span>— DocDrop captures</span>
+            <span class="pill-forest">voice before the cabin</span>
+          </div>
+          <div class="summary-line2">The only clinic OS combining 99-language auto-detect voice intake, zero-LLM clinical
+            safety, and 1-voice 6-in-1 dispatch.</div>
+        </div>
+
+        <div
+          style="position:absolute; left:88px; right:88px; top:332px; height:598px; display:grid; grid-template-columns:430px 270px 290px 290px 1fr; gap:0; align-items:stretch;">
+          <div class="anim glass-paper"
+            style="--d:2; grid-column:1 / 5; border-radius:22px 0 0 22px; border:1.5px solid rgba(54,71,52,0.22); border-right:none; display:flex; flex-direction:column; overflow:hidden;">
+            <div class="f-mono"
+              style="display:grid; grid-template-columns:430px 270px 290px 290px; padding:24px 0 22px 32px; background:rgba(54,71,52,0.08); border-bottom:1.5px solid rgba(54,71,52,0.2); font-size:15px; font-weight:700; letter-spacing:0.07em; color:var(--ink-muted);">
+              <div>CAPABILITY FOR BHARAT OPD</div>
+              <div>PAPER OPD CARDS</div>
+              <div>ENGLISH CLINIC SAAS</div>
+              <div>PURE-LLM VOICE APPS</div>
+            </div>
+            <div
+              style="flex:1; display:grid; grid-template-columns:430px 270px 290px 290px; padding-left:32px; align-items:center; border-bottom:1.5px solid rgba(54,71,52,0.14); font-size:19px;">
+              <div style="font-weight:700; color:var(--forest-deep);">Waiting-Room Voice Capture</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ None</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Typing only</div>
+              <div style="color:var(--ochre); font-weight:700;">◐ Smartphone only</div>
+            </div>
+            <div
+              style="flex:1; display:grid; grid-template-columns:430px 270px 290px 290px; padding-left:32px; align-items:center; background:rgba(229,232,206,0.3); border-bottom:1.5px solid rgba(54,71,52,0.14); font-size:19px;">
+              <div style="font-weight:700; color:var(--forest-deep);">Feature-Phone &amp; Handset Privacy</div>
+              <div style="color:var(--ink-body); font-weight:600;">— Verbal in cabin</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Excludes seniors</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Noisy mic / app</div>
+            </div>
+            <div
+              style="flex:1; display:grid; grid-template-columns:430px 270px 290px 290px; padding-left:32px; align-items:center; border-bottom:1.5px solid rgba(54,71,52,0.14); font-size:19px;">
+              <div style="font-weight:700; color:var(--forest-deep);">Zero-LLM Deterministic Safety</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Manual memory</div>
+              <div style="color:var(--ochre); font-weight:700;">◐ Basic alerts</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Hallucination risk</div>
+            </div>
+            <div
+              style="flex:1; display:grid; grid-template-columns:430px 270px 290px 290px; padding-left:32px; align-items:center; background:rgba(229,232,206,0.3); border-bottom:1.5px solid rgba(54,71,52,0.14); font-size:19px;">
+              <div style="font-weight:700; color:var(--forest-deep);">Hinglish Self-Correction Trail</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Crossed-out ink</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Not tracked</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Overwrites context</div>
+            </div>
+            <div
+              style="flex:1; display:grid; grid-template-columns:430px 270px 290px 290px; padding-left:32px; align-items:center; border-bottom:1.5px solid rgba(54,71,52,0.14); font-size:19px;">
+              <div style="font-weight:700; color:var(--forest-deep);">1-Voice 6-in-1 + FEFO Pharmacy</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Paper handoffs</div>
+              <div style="color:var(--ochre); font-weight:700;">◐ Multi-screen clicks</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Notes only</div>
+            </div>
+            <div
+              style="flex:1; display:grid; grid-template-columns:430px 270px 290px 290px; padding-left:32px; align-items:center; background:rgba(229,232,206,0.3); font-size:19px;">
+              <div style="font-weight:700; color:var(--forest-deep);">Lifelong Patient Memory (RLS)</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Lost cards</div>
+              <div style="color:var(--ochre); font-weight:700;">◐ Clinic-typed silos</div>
+              <div style="color:var(--crimson); font-weight:700;">✗ Unstructured text</div>
+            </div>
+          </div>
+
+          <div class="anim tilt-card glass-forest spine-beam"
+            style="--d:4; border-radius:22px; color:var(--ivory); margin:-10px 0; display:flex; flex-direction:column; overflow:hidden; position:relative; z-index:2;">
+            <div
+              style="padding:28px 28px 24px; border-bottom:1.5px solid rgba(229,232,206,0.22); display:flex; align-items:center; justify-content:space-between;">
+              <span class="f-anton" style="font-size:32px; letter-spacing:0.01em; color:var(--ivory);">DOCDROP</span>
+              <span class="f-mono"
+                style="padding:4px 10px; border-radius:999px; background:var(--ivory); color:var(--forest-deep); font-size:13px; font-weight:700;">VOICE
+                OS</span>
+            </div>
+            <div
+              style="flex:1; padding:0 28px; display:flex; align-items:center; border-bottom:1px solid rgba(229,232,206,0.16); font-size:19px; font-weight:700; color:var(--ivory);">
+              ✓ AI Call + Pre-Book (99+ Auto)</div>
+            <div
+              style="flex:1; padding:0 28px; display:flex; align-items:center; background:rgba(255,255,255,0.04); border-bottom:1px solid rgba(229,232,206,0.16); font-size:19px; font-weight:700; color:var(--ivory);">
+              ✓ Quiet Handset · Zero App</div>
+            <div
+              style="flex:1; padding:0 28px; display:flex; align-items:center; border-bottom:1px solid rgba(229,232,206,0.16); font-size:19px; font-weight:700; color:var(--sage-light);">
+              ✓ 0% LLM Safety Core (₹0)</div>
+            <div
+              style="flex:1; padding:0 28px; display:flex; align-items:center; background:rgba(255,255,255,0.04); border-bottom:1px solid rgba(229,232,206,0.16); font-size:19px; font-weight:700; color:var(--ivory);">
+              ✓ Auto-Clean + Negation Safe</div>
+            <div
+              style="flex:1; padding:0 28px; display:flex; align-items:center; border-bottom:1px solid rgba(229,232,206,0.16); font-size:19px; font-weight:700; color:var(--ivory);">
+              ✓ 15s Voice → 6 Workflows</div>
+            <div
+              style="flex:1; padding:0 28px; display:flex; align-items:center; background:rgba(255,255,255,0.04); font-size:19px; font-weight:700; color:var(--sage-light);">
+              ✓ Phone (ABHA-Ready) + RLS</div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.04em; color:var(--ink-muted);">DEFENSIBILITY:
+            WISPR FLOW SNIPPETS &amp; INDIAN PHARMA DICTIONARY · LONGITUDINAL PATIENT MEMORY · MULTI-ROLE LOCK-IN</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--forest-deep);">SLIDE 08 /
+              10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:125px;"></div>
+              <div class="progress-dot" style="left:119px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 09 · LAUNCH PLAN & GROWTH ENGINE                           -->
+      <!-- ================================================================ -->
+      <section class="slide slide-light" data-slide="9" data-theme="light" data-title="Launch Plan & Growth Engine">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--forest);"></span><span style="background:var(--forest);"></span>
+              <span style="background:var(--forest);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700;">DocDrop</span>
+            <div class="pipe" style="background:var(--forest);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-muted);">09 / LAUNCH PLAN
+              &amp; GROWTH</span>
+          </div>
+          <div class="top-pill" style="border:1.5px solid rgba(54,71,52,0.45); color:var(--forest-deep);">RUBRIC 04 ·
+            LAUNCH PLAN</div>
+        </div>
+        <div class="top-rule" style="background:rgba(54,71,52,0.22);"></div>
+
+        <div class="summary-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--crimson);">● FIRST USERS TO SCALE</span>
+          </div>
+          <div class="summary-line1">
+            <span>Start with</span>
+            <span class="pill-sage">10 HYPERLOCAL PILOT CLINICS</span>
+            <span>— scale via</span>
+            <span class="pill-forest">lab, pharmacy &amp; doctor loops</span>
+          </div>
+          <div class="summary-line2">30-minute zero-IT onboarding: open in browser, drop a QR token standee on the desk,
+            and pre-load Indian drug snippets.</div>
+        </div>
+
+        <div
+          style="position:absolute; left:88px; right:88px; top:330px; height:322px; display:grid; grid-template-columns:repeat(3,1fr); gap:24px;">
+          <div class="anim tilt-card glass-paper"
+            style="--d:2; border-radius:22px; border:1.5px solid rgba(54,71,52,0.24); padding:28px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="f-mono"
+                  style="font-size:15px; font-weight:700; color:var(--sage); letter-spacing:0.08em;">PHASE 01 · WEEKS
+                  1–8</span>
+                <span class="f-mono"
+                  style="padding:4px 12px; border-radius:999px; background:var(--ivory); font-size:13.5px; font-weight:700; color:var(--forest-deep);">WEDGE</span>
+              </div>
+              <div class="f-anton" style="font-size:48px; line-height:1; color:var(--forest-deep); margin-top:12px;">
+                5–10 PILOT CLINICS</div>
+              <p style="font-size:19.5px; font-weight:500; line-height:1.42; color:var(--ink-body); margin-top:12px;">
+                14-day free pilot at busy GP &amp; pediatric OPDs (40–100+ pts/day). Prove 50% faster notes before
+                charging.</p>
+            </div>
+            <div class="f-mono"
+              style="font-size:14.5px; font-weight:700; color:var(--forest); padding-top:14px; border-top:1.5px solid rgba(54,71,52,0.16);">
+              GOAL: &gt;75% PRE-CABIN INTAKE</div>
+          </div>
+
+          <div class="anim tilt-card glass-paper"
+            style="--d:3; border-radius:22px; border:1.5px solid rgba(54,71,52,0.24); padding:28px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="f-mono"
+                  style="font-size:15px; font-weight:700; color:var(--forest); letter-spacing:0.08em;">PHASE 02 · MONTHS
+                  3–9</span>
+                <span class="f-mono"
+                  style="padding:4px 12px; border-radius:999px; background:var(--ivory); font-size:13.5px; font-weight:700; color:var(--forest-deep);">CLUSTERS</span>
+              </div>
+              <div class="f-anton" style="font-size:48px; line-height:1; color:var(--forest-deep); margin-top:12px;"
+                data-ticker="100" data-suffix=" PAYING CLINICS">100 PAYING CLINICS</div>
+              <p style="font-size:19.5px; font-weight:500; line-height:1.42; color:var(--ink-body); margin-top:12px;">
+                Distribute through neighborhood diagnostic labs, pharma stockists &amp; local IMA doctor chapters
+                serving 20–50 clinics each.</p>
+            </div>
+            <div class="f-mono"
+              style="font-size:14.5px; font-weight:700; color:var(--forest); padding-top:14px; border-top:1.5px solid rgba(54,71,52,0.16);">
+              GOAL: PAID MULTI-SEAT CONVERSION</div>
+          </div>
+
+          <div class="anim tilt-card glass-forest spine-beam"
+            style="--d:4; border-radius:22px; color:var(--ivory); padding:28px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="f-mono"
+                  style="font-size:15px; font-weight:700; color:var(--sage-light); letter-spacing:0.08em;">PHASE 03 ·
+                  MONTHS 9–24</span>
+                <span class="f-mono"
+                  style="padding:4px 12px; border-radius:999px; background:var(--ivory); font-size:13.5px; font-weight:700; color:var(--forest-deep);">SCALE</span>
+              </div>
+              <div class="f-anton" style="font-size:48px; line-height:1; color:var(--ivory); margin-top:12px;"
+                data-ticker="1000" data-suffix="+ CLINICS">1,000+ CLINICS</div>
+              <p
+                style="font-size:19.5px; font-weight:500; line-height:1.42; color:rgba(229,232,206,0.9); margin-top:12px;">
+                Expand into polyclinics &amp; mid-sized hospital OPDs via ABDM HFR onboarding and specialist referral
+                summaries.</p>
+            </div>
+            <div class="f-mono"
+              style="font-size:14.5px; font-weight:700; color:var(--sage-light); padding-top:14px; border-top:1.5px solid rgba(229,232,206,0.22);">
+              TARGET: ₹6 Cr ARR · 1.5M+ VISITS/MO</div>
+          </div>
+        </div>
+
+        <div
+          style="position:absolute; left:88px; right:88px; top:678px; height:254px; display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+          <div class="anim tilt-card glass-paper"
+            style="--d:5; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:26px 34px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="f-mono" style="font-size:15px; font-weight:700; letter-spacing:0.09em; color:var(--crimson);">
+              ZERO-FRICTION ADOPTION WEDGES</div>
+            <div
+              style="display:flex; flex-direction:column; gap:14px; font-size:19.5px; font-weight:600; color:var(--forest-deep);">
+              <div><span class="f-mono" style="color:var(--sage); margin-right:12px;">01</span><strong>30-min
+                  launch:</strong> Runs in any clinic browser + printed QR desk standee.</div>
+              <div><span class="f-mono" style="color:var(--sage); margin-right:12px;">02</span><strong>Zero patient
+                  app:</strong> Phone callback &amp; QR link work on every handset.</div>
+              <div><span class="f-mono" style="color:var(--sage); margin-right:12px;">03</span><strong>Channel
+                  leverage:</strong> 1 diagnostic lab partner unlocks 25+ nearby clinics.</div>
+            </div>
+          </div>
+
+          <div class="anim tilt-card glass-paper"
+            style="--d:6; border-radius:22px; border:1.5px solid rgba(54,71,52,0.22); padding:26px 34px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="f-mono" style="font-size:15px; font-weight:700; letter-spacing:0.09em; color:var(--forest);">
+              BUILT-IN ORGANIC RETENTION FLYWHEEL</div>
+            <div
+              style="display:flex; flex-direction:column; gap:14px; font-size:19.5px; font-weight:600; color:var(--forest-deep);">
+              <div><span class="f-mono" style="color:var(--crimson); margin-right:12px;">→</span><strong>Patient
+                  pull:</strong> 30s regional WhatsApp pill guide keeps families coming back.</div>
+              <div><span class="f-mono" style="color:var(--crimson); margin-right:12px;">→</span><strong>Clinic
+                  lock-in:</strong> Shared snippets, FEFO stock &amp; lifelong EHR compound daily.</div>
+              <div><span class="f-mono" style="color:var(--crimson); margin-right:12px;">→</span><strong>Peer
+                  referrals:</strong> Specialist referral summaries bring new doctors onboard.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.04em; color:var(--ink-muted);">LOW-CAC HYPERLOCAL
+            DISTRIBUTION · CHANNEL PARTNERSHIPS · ORGANIC PATIENT &amp; DOCTOR REFERRAL LOOPS</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--forest-deep);">SLIDE 09 /
+              10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:140px;"></div>
+              <div class="progress-dot" style="left:134px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 10 · 60-DAY ROADMAP & 4 IMPACT KPIS (DEEP FOREST INVERT)   -->
+      <!-- ================================================================ -->
+      <section class="slide slide-dark" data-slide="10" data-theme="dark" data-title="60-Day Roadmap & Impact KPIs">
+        <div class="top-bar anim" style="--d:0;">
+          <div class="brand-group">
+            <div class="dot-mark">
+              <span style="background:var(--ivory);"></span><span style="background:var(--ivory);"></span>
+              <span style="background:var(--ivory);"></span><span style="background:var(--sage);"></span>
+            </div>
+            <span style="font-size:24px; font-weight:700; color:var(--ivory);">DocDrop</span>
+            <div class="pipe" style="background:var(--ivory);"></div>
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.08em; color:var(--sage-light);">10 / ROADMAP
+              &amp; IMPACT SIGNALS</span>
+          </div>
+          <div class="top-pill"
+            style="border:1.5px solid rgba(229,232,206,0.45); color:var(--ivory); background:rgba(30,41,29,0.4);">NEXT
+            60 DAYS · PILOT READY</div>
+        </div>
+        <div class="top-rule" style="background:rgba(229,232,206,0.22);"></div>
+
+        <div class="summary-band dark-band anim" style="--d:1;">
+          <div class="dot-corner"></div>
+          <div class="summary-eyebrow">
+            <span class="tldr-badge">SUMMARY</span>
+            <span style="color:var(--sage-light);">● FROM VERIFIED PROTOTYPE TO LIVE CLINICS</span>
+          </div>
+          <div class="summary-line1">
+            <span>Core system live locally —</span>
+            <span class="pill-ivory">60 DAYS TO FIRST PILOT</span>
+            <span>proved by</span>
+            <span class="pill-crimson">4 hard operational KPIs</span>
+          </div>
+          <div class="summary-line2">We measure success through timestamped wait reduction, regional callback inclusion,
+            clinical catches, and Week-4 retention.</div>
+        </div>
+
+        <div
+          style="position:absolute; left:88px; top:338px; width:860px; height:594px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div class="anim f-mono"
+            style="--d:2; font-size:15.5px; font-weight:700; letter-spacing:0.1em; color:var(--sage-light);">60-DAY
+            PILOT-READINESS PLAN (HONEST GAP CLOSURE)</div>
+
+          <div class="anim"
+            style="--d:3; display:flex; gap:26px; padding:24px 0; border-top:1.5px solid rgba(229,232,206,0.2); border-bottom:1.5px solid rgba(229,232,206,0.2);">
+            <div class="f-anton"
+              style="font-size:42px; line-height:1; color:var(--ivory); width:206px; flex-shrink:0; white-space:nowrap;">
+              DAYS 1–20</div>
+            <div>
+              <div style="font-size:24px; font-weight:700; color:var(--ivory);">Connect Live Telecom &amp; WhatsApp
+                Credentials</div>
+              <p
+                style="font-size:19.5px; font-weight:500; line-height:1.42; color:rgba(229,232,206,0.88); margin-top:6px;">
+                Connect Exotel PSTN outbound calling &amp; approved Meta WhatsApp templates (local 99-lang voice &amp;
+                Wispr Flow plugin already live).</p>
+            </div>
+          </div>
+
+          <div class="anim"
+            style="--d:4; display:flex; gap:26px; padding:24px 0; border-bottom:1.5px solid rgba(229,232,206,0.2);">
+            <div class="f-anton"
+              style="font-size:42px; line-height:1; color:var(--sage-light); width:206px; flex-shrink:0; white-space:nowrap;">
+              DAYS 21–40</div>
+            <div>
+              <div style="font-size:24px; font-weight:700; color:var(--ivory);">Pilot Hardening &amp; Clinical Lead
+                Sign-Off</div>
+              <p
+                style="font-size:19.5px; font-weight:500; line-height:1.42; color:rgba(229,232,206,0.88); margin-top:6px;">
+                Complete browser E2E suite, Postgres backup/restore drill, production Docker image &amp; clinician
+                safety audit.</p>
+            </div>
+          </div>
+
+          <div class="anim" style="--d:5; display:flex; gap:26px; padding:24px 0;">
+            <div class="f-anton"
+              style="font-size:42px; line-height:1; color:var(--ivory); width:206px; flex-shrink:0; white-space:nowrap;">
+              DAYS 41–60</div>
+            <div>
+              <div style="font-size:24px; font-weight:700; color:var(--ivory);">Go Live in First 5–10 Indian OPD Clinics
+              </div>
+              <p
+                style="font-size:19.5px; font-weight:500; line-height:1.42; color:rgba(229,232,206,0.88); margin-top:6px;">
+                Shadow → active clinic deployment measuring real doctor time saved, regional voice completion &amp; paid
+                conversion.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="anim tilt-card glass-ivory-on-dark"
+          style="--d:3; position:absolute; left:1012px; top:336px; width:820px; height:596px; border-radius:26px; color:var(--forest-deep); padding:34px 44px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding-bottom:16px; border-bottom:1.5px solid rgba(54,71,52,0.2);">
+            <span class="f-mono"
+              style="font-size:15.5px; font-weight:700; letter-spacing:0.09em; color:var(--ink-muted);">HOW WE KNOW IT
+              WORKS (4 SIGNALS)</span>
+            <span class="f-mono"
+              style="padding:6px 14px; border-radius:999px; background:var(--forest); color:var(--ivory); font-size:14px; font-weight:700;">PILOT
+              TARGETS</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; flex:1; padding:8px 0;">
+            <div
+              style="padding:18px 24px 16px 0; border-right:1.5px solid rgba(54,71,52,0.18); border-bottom:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton" style="font-size:58px; line-height:1; color:var(--forest-deep);" data-ticker="50"
+                data-suffix="%+">50%+</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; margin-top:8px;">
+                SPEED &amp; QUEUE FLOW</div>
+              <div style="font-size:18.5px; font-weight:500; line-height:1.38; color:var(--ink-body); margin-top:6px;">
+                Intake &amp; doc time halved; 25–35% door-to-door wait cut.</div>
+            </div>
+            <div style="padding:18px 0 16px 28px; border-bottom:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton" style="font-size:58px; line-height:1; color:var(--forest-deep);" data-ticker="75"
+                data-prefix="&gt;" data-suffix="%">&gt;75%</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; margin-top:8px;">
+                BHARAT INCLUSION</div>
+              <div style="font-size:18.5px; font-weight:500; line-height:1.38; color:var(--ink-body); margin-top:6px;">
+                Waiting-room intake finished pre-cabin across regional calls.</div>
+            </div>
+            <div style="padding:20px 24px 10px 0; border-right:1.5px solid rgba(54,71,52,0.18);">
+              <div class="f-anton" style="font-size:58px; line-height:1; color:var(--crimson);" data-ticker="100"
+                data-suffix="%">100%</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--crimson); letter-spacing:0.07em; margin-top:8px;">
+                SAFETY &amp; CONTINUITY</div>
+              <div style="font-size:18.5px; font-weight:500; line-height:1.38; color:var(--ink-body); margin-top:6px;">
+                Returning auto-match, allergy/salt catches &amp; Day-3 check-ins.</div>
+            </div>
+            <div style="padding:20px 0 10px 28px;">
+              <div class="f-anton" style="font-size:58px; line-height:1; color:var(--forest-deep);">WK 4+</div>
+              <div class="f-mono"
+                style="font-size:14.5px; font-weight:700; color:var(--sage); letter-spacing:0.07em; margin-top:8px;">
+                SAAS VIABILITY</div>
+              <div style="font-size:18.5px; font-weight:500; line-height:1.38; color:var(--ink-body); margin-top:6px;">
+                Daily voice snippet usage &amp; pilot-to-paid seat conversion.</div>
+            </div>
+          </div>
+
+          <div
+            style="padding-top:18px; border-top:1.5px solid rgba(54,71,52,0.2); display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="font-size:21px; font-weight:700; color:var(--forest-deep);">DocDrop · One-Stop Solution for
+                Clinics</div>
+              <div style="font-size:16.5px; font-weight:500; color:var(--ink-muted);">Turning India's waiting rooms into
+                structured clinical care.</div>
+            </div>
+            <span class="f-mono"
+              style="padding:10px 18px; border-radius:999px; background:var(--forest); color:var(--ivory); font-size:15px; font-weight:700;">THANK
+              YOU →</span>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span class="f-mono"
+            style="font-size:15.5px; font-weight:500; letter-spacing:0.05em; color:var(--sage-light);">DOCDROP ·
+            VOICE-FIRST CLINIC OS FOR BHARAT · ZERO-LLM CLINICAL SAFETY</span>
+          <div class="progress-wrap">
+            <span class="f-mono"
+              style="font-size:16.5px; font-weight:700; letter-spacing:0.07em; color:var(--ivory);">SLIDE 10 / 10</span>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:156px;"></div>
+              <div class="progress-dot" style="left:149px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Floating Liquid-Glass Presenter Dock (auto-fades on idle) -->
+  <nav id="presenter-dock" aria-label="Presentation controls">
+    <button class="dock-btn" id="btn-prev" title="Previous (←)">←</button>
+    <div class="dock-dots" id="dock-dots"></div>
+    <button class="dock-btn" id="btn-next" title="Next (→ or Space)">→</button>
+    <div class="dock-sep"></div>
+    <button class="dock-btn" id="btn-grid" title="Overview Grid (G)">Grid [G]</button>
+    <button class="dock-btn" id="btn-notes" title="Speaker Notes & Timer (N)">Notes [N]</button>
+    <button class="dock-btn" id="btn-3d" title="Cycle 3D Intensity (3)">3D: Cinema</button>
+    <button class="dock-btn" id="btn-fs" title="Fullscreen (F)">Full [F]</button>
+  </nav>
+
+  <!-- Apple Keynote Light-Table Grid Overview (Key: G) -->
+  <div id="overview-modal" role="dialog" aria-label="Slide overview">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="f-mono" style="font-size:13px; letter-spacing:0.12em; color:var(--sage-light);">DOCDROP · KEYNOTE
+          LIGHT TABLE</div>
+        <div style="font-size:24px; font-weight:700; margin-top:2px;">Jump to Any Slide (Keys 1–9, 0 or Click)</div>
+      </div>
+      <button class="dock-btn" id="btn-close-grid">Close [Esc]</button>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+  <!-- Presenter Speaker Notes & Live Timer Drawer (Key: N) -->
+  <aside id="notes-drawer" aria-label="Presenter notes">
+    <div
+      style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid rgba(229,232,206,0.18);">
+      <span class="f-mono" style="font-size:12.5px; font-weight:700; letter-spacing:0.1em; color:var(--sage-light);"
+        id="notes-slide-tag">SLIDE 01 · CUE</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="f-mono" id="pitch-timer" style="font-size:14px; font-weight:700; color:var(--ivory);">00:00</span>
+        <button class="dock-btn" id="btn-timer" style="padding:4px 10px;">Start</button>
+        <button class="dock-btn" id="btn-close-notes" style="padding:4px 9px;">✕</button>
+      </div>
+    </div>
+    <ul id="notes-list"
+      style="padding-left:18px; display:flex; flex-direction:column; gap:10px; font-size:14.5px; line-height:1.48; color:rgba(229,232,206,0.92);">
+    </ul>
+  </aside>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("stage-3d");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d", { alpha: true });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let W = 0, H = 0, DPR = 1;
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 1.5); // Cap DPR at 1.5 for crisp retina + ultra-low GPU fill cost
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      // Deterministic PRNG
+      let seed = 4207;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+      // Precompute 3D double helix geometry (2 strands + 22 rungs + 110 crystalline orbiting spores)
+      const STRAND_STEPS = 72;
+      const TURNS = 2.55;
+      const HELIX_H = 10.6;
+      const HELIX_R = 1.26;
+
+      const baseStrandA = [], baseStrandB = [];
+      for (let i = 0; i <= STRAND_STEPS; i++) {
+        const t = i / STRAND_STEPS;
+        const a = t * Math.PI * 2 * TURNS;
+        const y = (t - 0.5) * HELIX_H;
+        baseStrandA.push([Math.cos(a) * HELIX_R, y, Math.sin(a) * HELIX_R]);
+        baseStrandB.push([Math.cos(a + Math.PI) * HELIX_R, y, Math.sin(a + Math.PI) * HELIX_R]);
+      }
+
+      const baseRungs = [];
+      for (let i = 1; i <= 21; i++) {
+        const t = i / 22;
+        const a = t * Math.PI * 2 * TURNS;
+        const y = (t - 0.5) * HELIX_H;
+        baseRungs.push({
+          a: [Math.cos(a) * HELIX_R, y, Math.sin(a) * HELIX_R],
+          b: [Math.cos(a + Math.PI) * HELIX_R, y, Math.sin(a + Math.PI) * HELIX_R],
+          red: (i === 7 || i === 14)
+        });
+      }
+
+      const baseSpores = [];
+      for (let i = 0; i < 120; i++) {
+        const t = rand();
+        const a = t * Math.PI * 2 * TURNS + (i % 2 ? Math.PI : 0);
+        const y = (t - 0.5) * HELIX_H + (rand() - 0.5) * 0.6;
+        const spread = 0.25 + rand() * 0.72;
+        const ang = rand() * Math.PI * 2;
+        baseSpores.push({
+          x: Math.cos(a) * HELIX_R + Math.cos(ang) * spread,
+          y,
+          z: Math.sin(a) * HELIX_R + Math.sin(ang) * spread,
+          r: 2.0 + rand() * 3.8,
+          kind: rand() > 0.88 ? 2 : (rand() > 0.5 ? 1 : 0), // 0 ivory, 1 sage, 2 crimson
+          phase: rand() * 6.28
+        });
+      }
+
+      const dust = [];
+      for (let i = 0; i < 42; i++) {
+        dust.push({
+          x: (rand() - 0.5) * 16,
+          y: (rand() - 0.5) * 9.5,
+          z: (rand() - 0.5) * 4,
+          r: 1.4 + rand() * 3.2,
+          ring: rand() > 0.55,
+          vy: 0.08 + rand() * 0.14
+        });
+      }
+
+      // Per-Slide 3D Choreography Keyframes (Positioned in negative-space seams for 100% text clarity!)
+      const POSES = {
+        1: { dark: true, px: 0.65, py: -0.10, pz: -0.6, rz: 0.48, rx: 0.14, scale: 1.05, haloTilt: 0.42, op: 0.78, waveOp: 0.30 },
+        2: { dark: false, px: 5.40, py: 0.25, pz: -2.0, rz: -0.44, rx: 0.22, scale: 0.88, haloTilt: 0.72, op: 0.38, waveOp: 0.18 },
+        3: { dark: false, px: 5.10, py: -0.25, pz: -2.2, rz: 0.05, rx: 0.08, scale: 0.92, haloTilt: 1.08, op: 0.36, waveOp: 0.24 },
+        4: { dark: true, px: 0.75, py: 0.08, pz: -0.8, rz: 0.03, rx: 0.08, scale: 1.06, haloTilt: 1.38, op: 0.72, waveOp: 0.26 },
+        5: { dark: false, px: -5.45, py: 0.35, pz: -2.2, rz: 0.40, rx: 0.18, scale: 0.86, haloTilt: 0.52, op: 0.34, waveOp: 0.16 },
+        6: { dark: false, px: 5.50, py: -0.35, pz: -2.2, rz: -0.32, rx: 0.14, scale: 0.88, haloTilt: 0.86, op: 0.36, waveOp: 0.18 },
+        7: { dark: false, px: 5.45, py: -0.20, pz: -2.3, rz: 0.02, rx: 0.10, scale: 0.88, haloTilt: 1.45, op: 0.34, waveOp: 0.22 },
+        8: { dark: false, px: 5.35, py: 0.20, pz: -2.1, rz: 0.48, rx: 0.18, scale: 0.90, haloTilt: 0.44, op: 0.36, waveOp: 0.18 },
+        9: { dark: false, px: -5.40, py: 0.18, pz: -2.2, rz: -0.36, rx: 0.15, scale: 0.86, haloTilt: 0.94, op: 0.34, waveOp: 0.18 },
+        10: { dark: true, px: 0.45, py: -0.08, pz: -0.7, rz: -0.44, rx: 0.12, scale: 1.04, haloTilt: 0.48, op: 0.76, waveOp: 0.28 }
+      };
+
+      let targetSlide = 1;
+      let intensityMode = "cinema";
+      let spinY = 0, spinImpulse = 0;
+      let mx = 0, my = 0, cmx = 0, cmy = 0;
+      const st = { ...POSES[1], darkMix: 1 };
+
+      window.DocDrop3D = {
+        setSlide(n, dir = 1, snap = false) {
+          targetSlide = n;
+          if (snap && POSES[n]) {
+            Object.assign(st, POSES[n]);
+            st.darkMix = POSES[n].dark ? 1 : 0;
+          } else {
+            spinImpulse += dir * 1.15;
+          }
+        },
+        setIntensity(mode) {
+          intensityMode = mode;
+          canvas.style.opacity = mode === "off" ? "0" : "1";
+        },
+        getIntensity() { return intensityMode; }
+      };
+
+      window.addEventListener("pointermove", (e) => {
+        mx = (e.clientX / W) * 2 - 1;
+        my = -(e.clientY / H) * 2 + 1;
+      }, { passive: true });
+
+      // Fast 3D transform + perspective projection
+      const CAM_Z = 10.6;
+      function project(x, y, z, cosY, sinY, cosZ, sinZ, cosX, sinX, ox, oy, oz, sc, fov) {
+        // Rotate Y (helix spin)
+        let x1 = x * cosY + z * sinY;
+        let z1 = -x * sinY + z * cosY;
+        // Rotate Z (diagonal pose)
+        let x2 = x1 * cosZ - y * sinZ;
+        let y2 = x1 * sinZ + y * cosZ;
+        // Rotate X (camera pitch)
+        let y3 = y2 * cosX - z1 * sinX;
+        let z3 = y2 * sinX + z1 * cosX;
+
+        const wx = x2 * sc + ox;
+        const wy = y3 * sc + oy;
+        const wz = z3 * sc + oz;
+        const persp = fov / (CAM_Z - wz);
+        return { sx: W * 0.5 + wx * persp, sy: H * 0.5 - wy * persp, z: wz, p: persp };
+      }
+
+      function lerpColor(a, b, t) {
+        return [
+          Math.round(a[0] + (b[0] - a[0]) * t),
+          Math.round(a[1] + (b[1] - a[1]) * t),
+          Math.round(a[2] + (b[2] - a[2]) * t)
+        ];
+      }
+
+      const COL_IVORY = [229, 232, 206];
+      const COL_FOREST = [54, 71, 52];
+      const COL_SAGE = [120, 149, 117];
+      const COL_CRIMSON = [163, 59, 46];
+
+      let lastTs = performance.now();
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (document.hidden || intensityMode === "off") { lastTs = now; return; }
+
+        const dt = Math.min((now - lastTs) / 1000, 0.05);
+        lastTs = now;
+        const t = now * 0.001;
+        const pose = POSES[targetSlide] || POSES[1];
+        const mul = intensityMode === "subtle" ? 0.45 : 1.0;
+
+        const k = 1 - Math.exp(-4.2 * dt);
+        st.px += (pose.px - st.px) * k;
+        st.py += (pose.py - st.py) * k;
+        st.pz += (pose.pz - st.pz) * k;
+        st.rz += (pose.rz - st.rz) * k;
+        st.rx += (pose.rx - st.rx) * k;
+        st.scale += (pose.scale - st.scale) * k;
+        st.haloTilt += (pose.haloTilt - st.haloTilt) * k;
+        st.op += (pose.op * mul - st.op) * k;
+        st.waveOp += (pose.waveOp * mul - st.waveOp) * k;
+        st.darkMix += ((pose.dark ? 1 : 0) - st.darkMix) * k;
+
+        cmx += (mx - cmx) * 0.06;
+        cmy += (my - cmy) * 0.06;
+        spinImpulse *= Math.exp(-4.5 * dt);
+        if (!reducedMotion) spinY += (0.28 + spinImpulse * 2.6) * dt;
+
+        ctx.clearRect(0, 0, W, H);
+        const fov = Math.min(W, H) * 1.15;
+
+        const ox = st.px + cmx * 0.34;
+        const oy = st.py + cmy * 0.22 + (reducedMotion ? 0 : Math.sin(t * 0.75) * 0.14);
+        const oz = st.pz;
+
+        const primaryRGB = lerpColor(COL_FOREST, COL_IVORY, st.darkMix);
+        const [pr, pg, pb] = primaryRGB;
+        const [sr, sg, sb] = COL_SAGE;
+        const [cr, cg, cb] = COL_CRIMSON;
+
+        // 1) Living 3D Acoustic Voice Wave Horizon (3 smooth curves)
+        for (let w = 0; w < 3; w++) {
+          ctx.beginPath();
+          const phase = w * 1.15;
+          const amp = (0.24 - w * 0.05) * (H * 0.11);
+          const baseY = H * 0.855 + w * 12;
+          for (let i = 0; i <= 64; i++) {
+            const u = i / 64;
+            const x = u * W;
+            const env = Math.sin(u * Math.PI);
+            const y = reducedMotion ? baseY : baseY + (Math.sin(u * 13 + t * 1.85 + phase) + Math.cos(u * 25 - t * 2.2 + phase) * 0.42) * amp * env;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.lineWidth = w === 1 ? 1.6 : 1.15;
+          ctx.strokeStyle = w === 1
+            ? `rgba(${cr},${cg},${cb},${(st.waveOp * 0.95).toFixed(3)})`
+            : `rgba(${pr},${pg},${pb},${(st.waveOp * 0.75).toFixed(3)})`;
+          ctx.stroke();
+        }
+
+        // 2) Dual Concentric 3D Orbital Halo Rings
+        const cosZ = Math.cos(st.rz), sinZ = Math.sin(st.rz);
+        const cosX = Math.cos(st.rx + cmy * 0.08), sinX = Math.sin(st.rx + cmy * 0.08);
+        const cosY = Math.cos(spinY), sinY = Math.sin(spinY);
+
+        [3.25, 3.6].forEach((rad, idx) => {
+          const tilt = st.haloTilt + idx * 0.24;
+          const cT = Math.cos(tilt), sT = Math.sin(tilt);
+          const rot = t * (idx === 0 ? 0.09 : -0.07) + cmx * 0.18;
+          const cR = Math.cos(rot), sR = Math.sin(rot);
+          ctx.beginPath();
+          for (let i = 0; i <= 72; i++) {
+            const a = (i / 72) * Math.PI * 2;
+            const rx = Math.cos(a) * rad, ry = Math.sin(a) * rad;
+            const hx = rx * cR - ry * sR;
+            const hy = (rx * sR + ry * cR) * cT;
+            const hz = (rx * sR + ry * cR) * sT;
+            const p = project(hx, hy, hz, 1, 0, cosZ, sinZ, cosX, sinX, ox, oy, oz, st.scale, fov);
+            if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.lineWidth = idx === 0 ? 1.4 : 1.0;
+          ctx.strokeStyle = idx === 0
+            ? `rgba(${pr},${pg},${pb},${(st.op * 0.36).toFixed(3)})`
+            : `rgba(${sr},${sg},${sb},${(st.op * 0.30).toFixed(3)})`;
+          ctx.stroke();
+        });
+
+        // 3) Build Z-sorted 3D draw list (rungs + strand segments + spheres + spores) for TRUE 3D occlusion!
+        const drawList = [];
+
+        // Project strands A & B
+        const pA = baseStrandA.map(pt => project(pt[0], pt[1], pt[2], cosY, sinY, cosZ, sinZ, cosX, sinX, ox, oy, oz, st.scale, fov));
+        const pB = baseStrandB.map(pt => project(pt[0], pt[1], pt[2], cosY, sinY, cosZ, sinZ, cosX, sinX, ox, oy, oz, st.scale, fov));
+
+        for (let i = 0; i < STRAND_STEPS; i++) {
+          const a0 = pA[i], a1 = pA[i + 1];
+          drawList.push({ z: (a0.z + a1.z) * 0.5, type: "seg", x0: a0.sx, y0: a0.sy, x1: a1.sx, y1: a1.sy, w: Math.max(2.5, a0.p * 0.145), col: primaryRGB, alpha: 0.78 });
+          const b0 = pB[i], b1 = pB[i + 1];
+          drawList.push({ z: (b0.z + b1.z) * 0.5, type: "seg", x0: b0.sx, y0: b0.sy, x1: b1.sx, y1: b1.sy, w: Math.max(2.2, b0.p * 0.135), col: COL_SAGE, alpha: 0.75 });
+        }
+
+        for (let i = 0; i < baseRungs.length; i++) {
+          const r = baseRungs[i];
+          const pa = project(r.a[0], r.a[1], r.a[2], cosY, sinY, cosZ, sinZ, cosX, sinX, ox, oy, oz, st.scale, fov);
+          const pb2 = project(r.b[0], r.b[1], r.b[2], cosY, sinY, cosZ, sinZ, cosX, sinX, ox, oy, oz, st.scale, fov);
+          drawList.push({ z: (pa.z + pb2.z) * 0.5 - 0.05, type: "rung", x0: pa.sx, y0: pa.sy, x1: pb2.sx, y1: pb2.sy, w: Math.max(1, pa.p * 0.028) });
+          drawList.push({ z: pa.z + 0.02, type: "node", x: pa.sx, y: pa.sy, rad: Math.max(3.5, pa.p * (r.red ? 0.115 : 0.095)), red: r.red });
+          drawList.push({ z: pb2.z + 0.02, type: "node", x: pb2.sx, y: pb2.sy, rad: Math.max(3.2, pb2.p * 0.088), red: false });
+        }
+
+        for (let i = 0; i < baseSpores.length; i++) {
+          const sp = baseSpores[i];
+          const drift = reducedMotion ? 0 : Math.sin(t * 1.1 + sp.phase) * 0.08;
+          const ps = project(sp.x + drift, sp.y, sp.z, cosY, sinY, cosZ, sinZ, cosX, sinX, ox, oy, oz, st.scale, fov);
+          drawList.push({ z: ps.z, type: "spore", x: ps.sx, y: ps.sy, rad: sp.r * (ps.p / 110), kind: sp.kind });
+        }
+
+        // Painter's sort back-to-front
+        drawList.sort((a, b) => a.z - b.z);
+
+        ctx.lineCap = "round";
+        for (let i = 0; i < drawList.length; i++) {
+          const it = drawList[i];
+          const depthFade = Math.max(0.28, Math.min(1.0, (it.z + 4.2) / 5.4));
+          const a = st.op * depthFade;
+
+          if (it.type === "seg") {
+            ctx.beginPath();
+            ctx.moveTo(it.x0, it.y0);
+            ctx.lineTo(it.x1, it.y1);
+            ctx.lineWidth = it.w;
+            ctx.strokeStyle = `rgba(${it.col[0]},${it.col[1]},${it.col[2]},${(a * it.alpha).toFixed(3)})`;
+            ctx.stroke();
+          } else if (it.type === "rung") {
+            ctx.beginPath();
+            ctx.moveTo(it.x0, it.y0);
+            ctx.lineTo(it.x1, it.y1);
+            ctx.lineWidth = it.w;
+            ctx.strokeStyle = `rgba(${pr},${pg},${pb},${(a * 0.42).toFixed(3)})`;
+            ctx.stroke();
+          } else if (it.type === "node") {
+            const col = it.red ? COL_CRIMSON : primaryRGB;
+            const grad = ctx.createRadialGradient(it.x - it.rad * 0.3, it.y - it.rad * 0.3, it.rad * 0.1, it.x, it.y, it.rad);
+            grad.addColorStop(0, `rgba(255,255,248,${(a * 0.95).toFixed(3)})`);
+            grad.addColorStop(0.55, `rgba(${col[0]},${col[1]},${col[2]},${(a * 0.9).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},${(a * 0.25).toFixed(3)})`);
+            ctx.beginPath();
+            ctx.arc(it.x, it.y, it.rad, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+          } else {
+            const col = it.kind === 2 ? COL_CRIMSON : (it.kind === 1 ? COL_SAGE : primaryRGB);
+            ctx.beginPath();
+            ctx.arc(it.x, it.y, Math.max(1.2, it.rad), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(a * 0.65).toFixed(3)})`;
+            ctx.fill();
+          }
+        }
+
+        // 4) Floating Ambient Bokeh & Micro-Ring Spores
+        for (let i = 0; i < dust.length; i++) {
+          const d = dust[i];
+          if (!reducedMotion) {
+            d.y += d.vy * dt;
+            if (d.y > 5.2) d.y = -5.2;
+          }
+          const p = fov / (CAM_Z - d.z);
+          const sx = W * 0.5 + (d.x + cmx * 0.5) * p;
+          const sy = H * 0.5 - (d.y + cmy * 0.35) * p;
+          const rr = d.r * (p / 100);
+          ctx.beginPath();
+          ctx.arc(sx, sy, rr, 0, Math.PI * 2);
+          if (d.ring) {
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = `rgba(${pr},${pg},${pb},${(st.op * 0.34).toFixed(3)})`;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = `rgba(${pr},${pg},${pb},${(st.op * 0.24).toFixed(3)})`;
+            ctx.fill();
+          }
+        }
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+  <!-- Stage Controller: Auto-Scaling, 3D Tilt, Number Tickers, Keyboard/Swipe, Grid & Notes -->
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const scaler = document.getElementById("stage-scaler");
+      const dock = document.getElementById("presenter-dock");
+      const dotsWrap = document.getElementById("dock-dots");
+      const ovModal = document.getElementById("overview-modal");
+      const ovGrid = document.getElementById("overview-grid");
+      const notesDrawer = document.getElementById("notes-drawer");
+      const notesTag = document.getElementById("notes-slide-tag");
+      const notesList = document.getElementById("notes-list");
+
+      const SPEAKER_NOTES = {
+        1: [
+          "Hook in 10 seconds: In India, patients sit 30–90 minutes in waiting rooms for a rushed 2-minute consult.",
+          "DocDrop is a Voice-First One-Stop Clinic OS with 99+ language auto-detection powered by the Wispr Flow plugin and local Whisper.",
+          "Point right: already built & verified locally across 6 clinic portals, 43 API routes + /ws/call, and 59/59 passing checks."
+        ],
+        2: [
+          "Cite BMJ Open (67-country review): India averages just 2 minutes per primary care consult.",
+          "Half of that tiny window is burned repeating basic intake questions and hunting crumpled paper OPD cards.",
+          "Existing EHRs fail because sick seniors and 50-patient/day doctors will not type English forms."
+        ],
+        3: [
+          "Walk left to right across our 13-minute voice OPD loop.",
+          "Minute 2–10 is the breakthrough: patients speak in any of 99+ languages via /pre-book or /call — the system auto-detects and locks their language on Turn 1.",
+          "Show the doctor brief: self-corrections cleaned automatically, negations like 'bukhar nahi hai' preserved, snippets & notetaker wired, and 1-voice 6-in-1 sign-off."
+        ],
+        4: [
+          "18-second rule: Voice AI (Wispr Flow plugin + local Whisper) only cleans speech — it never guesses a diagnosis or dose.",
+          "Three plain promises on the left: SAFE (code-verified allergy/dosing checks), PRIVATE (PostgreSQL 16 clinic/role isolation), RELIABLE (FEFO pharmacy & price alerts).",
+          "Point right: Next.js 14 + TypeScript + PostgreSQL 16 stack live locally — 6 portals, 43 API routes + /ws/call, 59/59 automated checks passing, ₹0 AI safety cost."
+        ],
+        5: [
+          "Show why adoption sticks: clinic admins buy for throughput & compliance, doctors champion it because documentation time drops 50%.",
+          "Patients love it because zero apps or smartphones are required, and any of 99+ languages is auto-detected on Turn 1."
+        ],
+        6: [
+          "Bottom-up India math from official PIB / NMC / ABDM numbers — zero inflated global TAM.",
+          "13.86L registered doctors & 3.6–5.3L ABDM facilities → ₹1,700+ Cr TAM, ₹600 Cr SAM, and a realistic 24-month wedge of 1,000 clinics (₹6 Cr ARR).",
+          "Highlight illustrative prototype-stage tiers (₹2,999 / ₹7,999 / ₹19,999+)."
+        ],
+        7: [
+          "Direct answer to Rubric #3: what happens if voice or telecom APIs get expensive or go down?",
+          "Our core clinical spine costs ₹0 AI tokens and never goes down. Our 99-language voice engine already runs locally on Metal whisper.cpp (₹0 API keys) with Groq/Gemini fallback.",
+          "If Exotel/WhatsApp costs spike, traffic shifts instantly to ₹0 QR Web Voice & /call."
+        ],
+        8: [
+          "Point to the elevated deep-forest column: Paper loses history, English SaaS forces typing, pure-LLM voice apps hallucinate and exclude feature phones.",
+          "DocDrop owns 99-language auto-detect waiting-room voice capture + zero-LLM safety + full 6-in-1 operational execution."
+        ],
+        9: [
+          "Simple, low-CAC wedge: 14-day free pilot in 5–10 high-volume GP & pediatric clinics — 30-minute zero-IT browser setup.",
+          "Scale to 100 clinics via diagnostic labs & pharma distributors (1 lab unlocks 25+ clinics), then 1,000+ via ABDM & doctor referral summaries."
+        ],
+        10: [
+          "Close with radical honesty: local 99-language voice, Wispr Flow plugin & /ws/call are already live today — 60 days to live clinic pilots once Exotel/WhatsApp telecom keys are wired.",
+          "We judge ourselves on 4 hard operational KPIs: ≥50% speed gain, >75% Bharat voice completion, 100% safety logging, and Week-4 paid retention. Thank you!"
+        ]
+      };
+
+      let current = 1;
+      const total = slides.length;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Viewport auto-scale 1920x1080 smoothly to any display/projector
+      function rescale() {
+        const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        scaler.style.transform = `scale(${scale})`;
+      }
+      rescale();
+      window.addEventListener("resize", rescale);
+
+      // Build Dock Dots + Overview Grid
+      slides.forEach((sl, idx) => {
+        const num = idx + 1;
+        const dot = document.createElement("button");
+        dot.className = "dock-dot" + (num === 1 ? " current" : "");
+        dot.title = `Slide ${num}: ${sl.dataset.title}`;
+        dot.addEventListener("click", () => goTo(num));
+        dotsWrap.appendChild(dot);
+
+        const ov = document.createElement("div");
+        ov.className = "ov-card" + (num === 1 ? " ov-active" : "");
+        ov.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="f-mono" style="font-size:13px; font-weight:700; color:var(--sage-light);">SLIDE ${String(num).padStart(2, "0")}</span>
+            <span class="f-mono" style="font-size:11px; padding:2px 8px; border-radius:999px; background:${sl.dataset.theme === "dark" ? "var(--forest)" : "var(--ivory)"}; color:${sl.dataset.theme === "dark" ? "var(--ivory)" : "var(--forest-deep)"};">${sl.dataset.theme.toUpperCase()}</span>
+          </div>
+          <div style="font-size:17px; font-weight:700; margin-top:12px; line-height:1.3;">${sl.dataset.title}</div>
+        `;
+        ov.addEventListener("click", () => { goTo(num); ovModal.classList.remove("open"); });
+        ovGrid.appendChild(ov);
+      });
+
+      // Magic UI Live Number Ticker
+      function runTickers(slideEl) {
+        if (reducedMotion) return;
+        const nodes = slideEl.querySelectorAll("[data-ticker]");
+        nodes.forEach((el) => {
+          const target = Number(el.dataset.ticker);
+          const prefix = el.dataset.prefix || "";
+          const suffix = el.dataset.suffix || "";
+          const duration = 760;
+          const start = performance.now();
+          function step(now) {
+            const p = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const val = Math.round(target * eased);
+            const formatted = target >= 1000 ? val.toLocaleString("en-IN") : String(val);
+            el.textContent = `${prefix}${formatted}${suffix}`;
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      function updateNotes(num) {
+        notesTag.textContent = `SLIDE ${String(num).padStart(2, "0")} / ${total} · PRESENTER CUE`;
+        const items = SPEAKER_NOTES[num] || [];
+        notesList.innerHTML = items.map(t => `<li>${t}</li>`).join("");
+      }
+
+      function goTo(target) {
+        const next = Math.max(1, Math.min(total, target));
+        if (next === current) return;
+        const dir = next > current ? 1 : -1;
+
+        const prevEl = slides[current - 1];
+        const nextEl = slides[next - 1];
+
+        prevEl.classList.remove("is-active", "exit-left", "exit-right");
+        prevEl.classList.add(dir > 0 ? "exit-left" : "exit-right");
+
+        nextEl.classList.remove("exit-left", "exit-right");
+        // Force reflow so staggered animations replay crisply
+        void nextEl.offsetWidth;
+        nextEl.classList.add("is-active");
+
+        current = next;
+        document.body.classList.toggle("mode-dark", nextEl.dataset.theme === "dark");
+        document.body.classList.toggle("mode-light", nextEl.dataset.theme === "light");
+
+        // Sync 3D WebGL stage choreography
+        if (window.DocDrop3D) window.DocDrop3D.setSlide(current, dir);
+
+        // Update dock dots & overview highlight
+        Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle("current", i + 1 === current));
+        Array.from(ovGrid.children).forEach((c, i) => c.classList.toggle("ov-active", i + 1 === current));
+        updateNotes(current);
+        runTickers(nextEl);
+
+        // Update URL hash cleanly
+        history.replaceState(null, "", `#${current}`);
+      }
+
+      // Aceternity 3D Card Tilt + Liquid Specular Mouse Glint
+      if (!reducedMotion) {
+        document.querySelectorAll(".tilt-card").forEach((card) => {
+          let rafId = 0, lastEvt = null;
+          card.addEventListener("pointermove", (e) => {
+            lastEvt = e;
+            if (rafId) return;
+            rafId = requestAnimationFrame(() => {
+              rafId = 0;
+              if (!lastEvt) return;
+              const rect = card.getBoundingClientRect();
+              const px = (lastEvt.clientX - rect.left) / rect.width;
+              const py = (lastEvt.clientY - rect.top) / rect.height;
+              const rotY = (px - 0.5) * 6.5;
+              const rotX = (0.5 - py) * 6.5;
+              card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+              card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+              card.classList.add("is-tilting");
+              card.style.transform = `perspective(1200px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translate3d(0,0,6px)`;
+            });
+          }, { passive: true });
+          card.addEventListener("pointerleave", () => {
+            lastEvt = null;
+            card.classList.remove("is-tilting");
+            card.style.transform = "";
+          });
+        });
+      }
+
+      // Auto-hide presenter dock after 2.6s mouse idle
+      let idleTimer;
+      function wakeDock() {
+        dock.classList.remove("is-idle");
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (!ovModal.classList.contains("open") && !notesDrawer.classList.contains("open")) {
+            dock.classList.add("is-idle");
+          }
+        }, 2600);
+      }
+      window.addEventListener("pointermove", wakeDock, { passive: true });
+      wakeDock();
+
+      // Controls wiring
+      document.getElementById("btn-prev").addEventListener("click", () => goTo(current - 1));
+      document.getElementById("btn-next").addEventListener("click", () => goTo(current + 1));
+      document.getElementById("btn-grid").addEventListener("click", () => ovModal.classList.toggle("open"));
+      document.getElementById("btn-close-grid").addEventListener("click", () => ovModal.classList.remove("open"));
+      document.getElementById("btn-notes").addEventListener("click", () => notesDrawer.classList.toggle("open"));
+      document.getElementById("btn-close-notes").addEventListener("click", () => notesDrawer.classList.remove("open"));
+
+      const btn3d = document.getElementById("btn-3d");
+      const modes3d = ["cinema", "subtle", "off"];
+      const labels3d = { cinema: "3D: Cinema", subtle: "3D: Subtle", off: "3D: Off" };
+      function cycle3D() {
+        if (!window.DocDrop3D) return;
+        const curMode = window.DocDrop3D.getIntensity();
+        const nextMode = modes3d[(modes3d.indexOf(curMode) + 1) % modes3d.length];
+        window.DocDrop3D.setIntensity(nextMode);
+        btn3d.textContent = labels3d[nextMode];
+      }
+      btn3d.addEventListener("click", cycle3D);
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => { });
+        } else {
+          document.exitFullscreen?.().catch(() => { });
+        }
+      }
+      document.getElementById("btn-fs").addEventListener("click", toggleFullscreen);
+
+      // Presenter Pitch Timer
+      let timerRunning = false, seconds = 0, timerInt = null;
+      const timerEl = document.getElementById("pitch-timer");
+      const btnTimer = document.getElementById("btn-timer");
+      btnTimer.addEventListener("click", () => {
+        if (!timerRunning) {
+          timerRunning = true;
+          btnTimer.textContent = "Pause";
+          timerInt = setInterval(() => {
+            seconds++;
+            const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+            const s = String(seconds % 60).padStart(2, "0");
+            timerEl.textContent = `${m}:${s}`;
+          }, 1000);
+        } else {
+          timerRunning = false;
+          btnTimer.textContent = "Start";
+          clearInterval(timerInt);
+        }
+      });
+
+      // Keyboard navigation (arrows, space, clicker PageUp/Down, G, N, F, 3, 1-9/0, Esc)
+      window.addEventListener("keydown", (e) => {
+        wakeDock();
+        if (e.key === "Escape") {
+          ovModal.classList.remove("open");
+          notesDrawer.classList.remove("open");
+          return;
+        }
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault(); goTo(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp" || e.key === "Backspace") {
+          e.preventDefault(); goTo(current - 1);
+        } else if (e.key.toLowerCase() === "g") {
+          ovModal.classList.toggle("open");
+        } else if (e.key.toLowerCase() === "n") {
+          notesDrawer.classList.toggle("open");
+        } else if (e.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (e.key === "3" && e.shiftKey) {
+          cycle3D();
+        } else if (e.key >= "1" && e.key <= "9") {
+          goTo(Number(e.key));
+        } else if (e.key === "0") {
+          goTo(10);
+        }
+      });
+
+      // Subtle trackpad/wheel debounced slide turn
+      let wheelLock = false;
+      window.addEventListener("wheel", (e) => {
+        if (ovModal.classList.contains("open") || wheelLock) return;
+        if (Math.abs(e.deltaY) > 38 || Math.abs(e.deltaX) > 38) {
+          wheelLock = true;
+          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          goTo(current + (delta > 0 ? 1 : -1));
+          setTimeout(() => { wheelLock = false; }, 650);
+        }
+      }, { passive: true });
+
+      // Touch swipe support
+      let touchStartX = 0;
+      window.addEventListener("touchstart", (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
+      window.addEventListener("touchend", (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 55) goTo(current + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+
+      // Support direct hash jump (#1..#10)
+      const initHash = Number((window.location.hash || "").replace("#", ""));
+      updateNotes(1);
+      if (initHash >= 2 && initHash <= total) {
+        goTo(initHash);
+        if (window.DocDrop3D) window.DocDrop3D.setSlide(initHash, 1, true);
+      } else {
+        runTickers(slides[0]);
+      }
+    })();
+  </script>
+</body>
+
+</html>
