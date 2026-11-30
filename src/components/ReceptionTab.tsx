@@ -141,7 +141,7 @@ export function ReceptionTab({
   }, [registeredResult, activeEncounter, patients]);
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+    typeof window !== "undefined" ? window.location.origin : "https://docdrop-bay.vercel.app";
   const qrUrl = activeEncounterId ? `${origin}/intake/${activeEncounterId}` : "";
 
   const handleSaveCallback = async (e: React.FormEvent) => {

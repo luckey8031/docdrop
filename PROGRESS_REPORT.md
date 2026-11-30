@@ -3,7 +3,7 @@
 **Last Updated:** 30 November 2026  
 **Repository:** `/Users/luckysharma/untitled folder 2/docdrop`  
 **Stack:** Next.js 14 (App Router), TypeScript (strict), Tailwind CSS, Zod, PostgreSQL 16 (with Row-Level Security), Docker Compose  
-**Live Local URL:** http://localhost:3000
+**Live URL:** https://docdrop-bay.vercel.app
 
 ---
 

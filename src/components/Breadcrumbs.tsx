@@ -6,7 +6,7 @@ export interface BreadcrumbItem {
 }
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://docdrop-bay.vercel.app";
 
 export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
   const jsonLd = {

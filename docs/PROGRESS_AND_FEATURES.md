@@ -10,14 +10,14 @@
 
 The application is built, migrated, verified, and running locally against PostgreSQL 16.
 
-| Portal / View | Local URL | Audience & Purpose |
+| Portal / View | Live URL | Audience & Purpose |
 |---|---|---|
-| **Reception Desk** | http://localhost:3000/reception | Register visits, assign tokens, generate short-lived verified `/patient?token=...` invite links, and manage real callback/WhatsApp lifecycle jobs. |
-| **Verified Patient Portal** | http://localhost:3000/patient | Strictly encounter-scoped patient portal (zero clinic directory leak). Supports 7-question versioned intake, inline corrections, private PDF/image report uploads, granular consent/opt-out, and doctor-signed Rx + UPI payment QR. |
-| **Doctor Portal** | http://localhost:3000/doctor | Live priority queue strip (red flags first), **Pre-Consult Doctor Brief** with source-turn provenance & self-correction tracking, earlier uploaded reports, full voice Consultation Cabin, and **Sign & Release Quantified Rx to Pharmacy**. |
-| **Pharmacy Portal** | http://localhost:3000/pharmacy | Scoped pharmacist inbox (excludes call transcripts & unrelated reports). Signed Rx versions, explicit quantities/units, visible `PRICE UNRESOLVED` badges, idempotent partial/complete **FEFO** batch fills, stock receiving, signed adjustments with mandatory reason, and full stock movement ledger. |
-| **Clinic Cockpit (All-in-One)** | http://localhost:3000 | Full 4-tab staff operations cockpit (`Reception`, `Intake & Nurse`, `Doctor Cabin`, `Dispatch & Admin`) with cross-portal header navigation. |
-| **Mobile QR Intake** | `http://localhost:3000/intake/<encounter-id>` | Direct QR pre-consult intake route for individual encounters. |
+| **Reception Desk** | https://docdrop-bay.vercel.app/reception | Register visits, assign tokens, generate short-lived verified `/patient?token=...` invite links, and manage real callback/WhatsApp lifecycle jobs. |
+| **Verified Patient Portal** | https://docdrop-bay.vercel.app/patient | Strictly encounter-scoped patient portal (zero clinic directory leak). Supports 7-question versioned intake, inline corrections, private PDF/image report uploads, granular consent/opt-out, and doctor-signed Rx + UPI payment QR. |
+| **Doctor Portal** | https://docdrop-bay.vercel.app/doctor | Live priority queue strip (red flags first), **Pre-Consult Doctor Brief** with source-turn provenance & self-correction tracking, earlier uploaded reports, full voice Consultation Cabin, and **Sign & Release Quantified Rx to Pharmacy**. |
+| **Pharmacy Portal** | https://docdrop-bay.vercel.app/pharmacy | Scoped pharmacist inbox (excludes call transcripts & unrelated reports). Signed Rx versions, explicit quantities/units, visible `PRICE UNRESOLVED` badges, idempotent partial/complete **FEFO** batch fills, stock receiving, signed adjustments with mandatory reason, and full stock movement ledger. |
+| **Clinic Cockpit (All-in-One)** | https://docdrop-bay.vercel.app | Full 4-tab staff operations cockpit (`Reception`, `Intake & Nurse`, `Doctor Cabin`, `Dispatch & Admin`) with cross-portal header navigation. |
+| **Mobile QR Intake** | `https://docdrop-bay.vercel.app/intake/<encounter-id>` | Direct QR pre-consult intake route for individual encounters. |
 
 ---
 

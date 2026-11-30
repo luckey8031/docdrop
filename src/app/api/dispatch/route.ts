@@ -264,7 +264,7 @@ export async function POST(req: Request): Promise<Response> {
     72 * 60
   );
   const patientLinkPath = `/patient?token=${encodeURIComponent(invite.rawToken)}`;
-  const publicBase = process.env.PUBLIC_APP_URL?.trim() || "http://localhost:3000";
+  const publicBase = process.env.PUBLIC_APP_URL?.trim() || "https://docdrop-bay.vercel.app";
   const fullUrl = `${publicBase.replace(/\/$/, "")}${patientLinkPath}`;
 
   const waResult = await sendWhatsAppTemplate({

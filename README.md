@@ -1,6 +1,7 @@
 # Clinic Voice OS (`wisprflow scaler`)
 
 **India Runs on Voice — Healthcare Track**  
+**Live App:** https://docdrop-bay.vercel.app  
 A voice-first, multi-tenant outpatient clinic operating system built with **Next.js 14**, **PostgreSQL 16 (with Row-Level Security)**, **Wispr Flow (`@[plugin:wispr-flow]`)**, **universal all-language BCP-47/Unicode voice parsing**, and **100% deterministic clinical safety & SHA-256 audit engines**.
 
 ---
@@ -13,7 +14,7 @@ Run the entire 2-container stack (`db` + `app`) with **zero `.env` file**, **zer
 docker compose up --build
 ```
 
-Open **http://localhost:3000** to access the 4-Tab Clinical Cockpit (`Reception`, `Intake & Nurse`, `Doctor Cabin`, `Dispatch & Admin`) immediately.
+Open **https://docdrop-bay.vercel.app** (or `http://localhost:3000` locally) to access the 4-Tab Clinical Cockpit (`Reception`, `Intake & Nurse`, `Doctor Cabin`, `Dispatch & Admin`) immediately.
 
 ### Seeded Multi-Tenant Clinics & Patients (`db/init.sql`)
 - **Clinic 1**: `CareClinic Polyclinic (Bengaluru)` (`polyclinic`, 6 seats, 148 monthly voice intakes, `careclinic@upi`)

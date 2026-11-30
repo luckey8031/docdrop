@@ -45,7 +45,7 @@ services:
       DATABASE_URL: postgres://clinic:clinicpass@db:5432/clinic_os
       CLINIC_UPI_ID: ${CLINIC_UPI_ID:-careclinic@upi}
       SESSION_SECRET: ${SESSION_SECRET:-}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://docdrop-bay.vercel.app,http://localhost:3000}
       WHISPER_SERVER_URL: ${WHISPER_SERVER_URL:-http://whisper:8080}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
