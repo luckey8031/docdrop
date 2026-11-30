@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "functions": {
+    "src/app/api/voice/**/*.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/speech/**/*.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/notetaker/**/*.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/doctor/**/*.ts": {
+      "maxDuration": 30
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "microphone=(self), camera=(), geolocation=()"
+        }
+      ]
+    }
+  ]
+}

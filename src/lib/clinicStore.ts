@@ -9,6 +9,7 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 
@@ -100,7 +101,10 @@ interface ClinicStoreData {
   contacts: ContactSubmission[];
 }
 
-const STORE_DIR = path.resolve(process.cwd(), ".data");
+const STORE_DIR =
+  process.env.VERCEL === "1"
+    ? path.join(os.tmpdir(), "docdrop-data")
+    : path.resolve(process.cwd(), ".data");
 const STORE_FILE = path.join(STORE_DIR, "clinic_store.json");
 
 function emptyStore(): ClinicStoreData {

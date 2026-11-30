@@ -69,6 +69,8 @@ export function WisprVoiceCapture({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const speechRecRef = useRef<{ stop: () => void } | null>(null);
+  const browserTranscriptRef = useRef<string>("");
 
   useEffect(() => {
     let mounted = true;
@@ -86,6 +88,7 @@ export function WisprVoiceCapture({
       if (timerRef.current) clearInterval(timerRef.current);
       try {
         recorderRef.current?.stop();
+        speechRecRef.current?.stop();
         streamRef.current?.getTracks().forEach((t) => t.stop());
       } catch {
         // ignore
@@ -108,11 +111,46 @@ export function WisprVoiceCapture({
       stopTimer();
       setRecordingMode(null);
       try {
+        speechRecRef.current?.stop();
         recorderRef.current?.stop();
       } catch {
         // ignore
       }
       return;
+    }
+
+    browserTranscriptRef.current = "";
+    try {
+      const SR =
+        (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown }).SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+      if (SR) {
+        const rec = new SR() as {
+          continuous: boolean;
+          interimResults: boolean;
+          lang: string;
+          onresult: ((ev: { results: ArrayLike<{ 0?: { transcript?: string } }> }) => void) | null;
+          onerror: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        };
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = "en-IN";
+        rec.onresult = (ev) => {
+          const parts: string[] = [];
+          for (let i = 0; i < ev.results.length; i += 1) {
+            const t = ev.results[i]?.[0]?.transcript;
+            if (t) parts.push(t);
+          }
+          browserTranscriptRef.current = parts.join(" ").trim();
+        };
+        rec.onerror = () => {};
+        rec.start();
+        speechRecRef.current = rec;
+      }
+    } catch {
+      speechRecRef.current = null;
     }
 
     try {
@@ -154,14 +192,35 @@ export function WisprVoiceCapture({
 
         setTranscribing(true);
         try {
+          const mimeType = recorder.mimeType || "audio/webm";
+          const fileExt = mimeType.includes("mp4")
+            ? "mp4"
+            : mimeType.includes("ogg")
+            ? "ogg"
+            : "webm";
           const fd = new FormData();
-          fd.append("audio", blob, "turn.webm");
+          fd.append("audio", blob, `turn.${fileExt}`);
           fd.append("portal", scope.role);
-          const res = await fetch("/api/voice/transcribe", {
+          let res = await fetch("/api/voice/transcribe", {
             method: "POST",
             body: fd,
           });
-          const data = await res.json();
+          let data = await res.json();
+
+          // Seamless browser Web Speech fallback on Vercel when no cloud STT key is configured
+          if ((!res.ok || !data.ok) && browserTranscriptRef.current) {
+            res = await fetch("/api/voice/transcribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                text: browserTranscriptRef.current,
+                detected_language: "auto",
+                portal: scope.role,
+              }),
+            });
+            data = await res.json();
+          }
+
           if (!res.ok || !data.ok) {
             throw new Error(data.error || "Voice engine warming up — retry shortly.");
           }
