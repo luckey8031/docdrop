@@ -18,7 +18,6 @@ services:
 
   whisper:
     image: ${WHISPER_IMAGE:-ghcr.io/ggml-org/whisper.cpp:main}
-    profiles: ["whisper-docker"]
     ports:
       - "8080:8080"
     volumes:
@@ -47,7 +46,7 @@ services:
       CLINIC_UPI_ID: ${CLINIC_UPI_ID:-careclinic@upi}
       SESSION_SECRET: ${SESSION_SECRET:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
-      WHISPER_SERVER_URL: ${WHISPER_SERVER_URL:-http://host.docker.internal:8080}
+      WHISPER_SERVER_URL: ${WHISPER_SERVER_URL:-http://whisper:8080}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       DOCTOR_DISPATCH_WEBHOOK_URL: ${DOCTOR_DISPATCH_WEBHOOK_URL:-}
