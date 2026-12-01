@@ -95,7 +95,7 @@ function normalizePortal(raw: string): VoicePortalCategory {
 function getCloudProviderName(): string | null {
   if (process.env.GROQ_API_KEY?.trim()) return "groq-whisper-large-v3-turbo";
   if (process.env.OPENAI_API_KEY?.trim()) return "openai-whisper-1";
-  if (process.env.GEMINI_API_KEY?.trim()) return "gemini-2.5-flash";
+  if (process.env.GEMINI_API_KEY?.trim()) return "gemini-flash-lite-latest";
   return null;
 }
 
@@ -390,49 +390,67 @@ export async function POST(req: Request): Promise<Response> {
       }
     }
 
-    // 4. Cloud Fallback C: Gemini 2.5 Flash multimodal audio transcription (native WebM/MP4/OGG/WAV)
+    // 4. Cloud Fallback C: Gemini Flash multimodal audio transcription (resilient model list)
     if (!raw_text && process.env.GEMINI_API_KEY?.trim()) {
-      try {
-        const gemRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`,
+      const geminiModels = [
+        process.env.GEMINI_STT_MODEL?.trim(),
+        "gemini-flash-lite-latest",
+        "gemini-flash-latest",
+        "gemini-3.1-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-2.5-flash-lite",
+      ].filter((m): m is string => Boolean(m));
+
+      const geminiBody = JSON.stringify({
+        contents: [
           {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    {
-                      text: 'Transcribe this clinical audio accurately in the exact original spoken language (Hindi, Hinglish, English, Tamil, Kannada, etc.). Do not translate. Return strict JSON only: {"text":"...","language":"iso_code"}',
-                    },
-                    {
-                      inline_data: {
-                        mime_type: uploadMime,
-                        data: uploadBytes.toString("base64"),
-                      },
-                    },
-                  ],
+            parts: [
+              {
+                text: 'Transcribe this clinical audio accurately in the exact original spoken language (Hindi, Hinglish, English, Tamil, Kannada, etc.). Do not translate. Return strict JSON only: {"text":"...","language":"iso_code"}',
+              },
+              {
+                inline_data: {
+                  mime_type: uploadMime,
+                  data: uploadBytes.toString("base64"),
                 },
-              ],
-            }),
+              },
+            ],
+          },
+        ],
+      });
+
+      for (const model of geminiModels) {
+        try {
+          const gemRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: geminiBody,
+            }
+          );
+          if (!gemRes.ok) {
+            lastError = new Error(`Gemini STT (${model}) HTTP ${gemRes.status}`);
+            continue;
           }
-        );
-        if (!gemRes.ok) {
-          throw new Error(`Gemini STT HTTP ${gemRes.status}`);
+          const gemJson = (await gemRes.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const out = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const m = out.match(/\{[\s\S]*\}/);
+          const parsed = m
+            ? (JSON.parse(m[0]) as { text?: string; language?: string })
+            : { text: out.trim(), language: "auto" };
+          const candidateText = (parsed.text || "").trim();
+          if (candidateText) {
+            raw_text = candidateText;
+            detected_language = (parsed.language || "auto").trim();
+            engineUsed = model;
+            break;
+          }
+        } catch (err) {
+          lastError = err;
         }
-        const gemJson = (await gemRes.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        const out = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const m = out.match(/\{[\s\S]*\}/);
-        const parsed = m
-          ? (JSON.parse(m[0]) as { text?: string; language?: string })
-          : { text: out.trim(), language: "auto" };
-        raw_text = (parsed.text || "").trim();
-        detected_language = (parsed.language || "auto").trim();
-        engineUsed = "gemini-2.5-flash";
-      } catch (err) {
-        lastError = err;
       }
     }
 
