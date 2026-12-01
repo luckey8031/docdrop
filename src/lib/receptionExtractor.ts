@@ -813,18 +813,18 @@ function cleanCandidateName(raw: string): string {
     if (/^\d/.test(cleanTok)) break;
     if (NAME_STOP_WORDS.has(cleanTok.toLowerCase())) break;
     kept.push(cleanTok);
-    if (kept.length >= 3) break;
+    if (kept.length >= 4) break;
   }
 
   return kept.join(" ").trim();
 }
 
 function extractPatientName(transcript: string): ExtractedField<string> {
-  // 1. Spoken name correction: "Naam Ramesh nahi Rajesh Verma hai", "Name is not Amit, it is Sumit Kumar"
+  // 1. Spoken name correction: "Naam Ramesh nahi Rajesh Verma hai", "Name is not Amit, it is Sumit Kumar", "Full name Lucky Sharma"
   const corrPatterns: RegExp[] = [
-    /(?:patient\s+)?(?:name|naam|नाम)\s+(?:is\s+)?[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?\s+(?:nahi|nahin|ki\s+jagah|नहीं|की\s+जगह|not)\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
-    /(?:name|naam)\s+(?:is\s+)?not\s+[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?,?\s+(?:it(?:'s|\s+is)\s+|actually\s+)?([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
-    /(?:change|update)\s+(?:patient\s+)?(?:name|naam)\s+to\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
+    /(?:patient\s+|full\s+)?(?:name|naam|नाम)\s+(?:is\s+)?[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?\s+(?:nahi|nahin|ki\s+jagah|नहीं|की\s+जगह|not)\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:full\s+)?(?:name|naam)\s+(?:is\s+)?not\s+[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?,?\s+(?:it(?:'s|\s+is)\s+|actually\s+)?([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:change|update|set|fill)\s+(?:patient\s+|full\s+)?(?:name|naam)\s+(?:to|as|is|:)?\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
   ];
 
   for (const re of corrPatterns) {
@@ -843,8 +843,8 @@ function extractPatientName(transcript: string): ExtractedField<string> {
   // e.g. "Meri beti Ananya Verma ko 2 din se bukhar hai"
   // e.g. "मेरी बेटी अनन्या वर्मा को बुखार है"
   const relationPatterns: RegExp[] = [
-    /(?:my|mere|meri|हमारा|मेरा|मेरी|मेरे)\s+(?:son|daughter|child|baby|kid|father|mother|husband|wife|brother|sister|beta|bete|beti|bachcha|bachche|papa|pita|mata|maa|pati|patni|बेटा|बेटे|बेटी|बच्चा|बच्चे|पिता|माता|माँ|पति|पत्नी)\s+(?:named\s+|ka\s+naam\s+|ki\s+naam\s+)?([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
-    /(?:bringing|here\s+for|appointment\s+for|visit\s+for|for\s+my\s+(?:son|daughter|child|father|mother|husband|wife))\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
+    /(?:my|mere|meri|हमारा|मेरा|मेरी|मेरे)\s+(?:son|daughter|child|baby|kid|father|mother|husband|wife|brother|sister|beta|bete|beti|bachcha|bachche|papa|pita|mata|maa|pati|patni|बेटा|बेटे|बेटी|बच्चा|बच्चे|पिता|माता|माँ|पति|पत्नी)\s+(?:named\s+|ka\s+naam\s+|ki\s+naam\s+)?([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:bringing|here\s+for|appointment\s+for|visit\s+for|for\s+my\s+(?:son|daughter|child|father|mother|husband|wife))\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
   ];
 
   for (const re of relationPatterns) {
@@ -857,13 +857,17 @@ function extractPatientName(transcript: string): ExtractedField<string> {
     }
   }
 
-  // 3. Explicit patient name label:
-  // e.g. "Patient name is Ramesh Verma", "Patient ka naam Neha Patel hai", "मरीज़ का नाम रमेश वर्मा है", "Name: Kavita Rao"
+  // 3. Explicit patient / full / self name labels (English, Hinglish, Devanagari):
+  // e.g. "Full name is Lucky Sharma", "Full name Lucky Sharma", "My name is Aarav Sharma",
+  //      "Mera naam Priya Nair hai", "मेरा नाम आरव शर्मा है", "Patient name Ramesh Verma", "Name: Kavita Rao"
   const explicitPatterns: RegExp[] = [
-    /(?:patient(?:'s)?\s+(?:name|naam)|patient\s+(?:ka|ki)\s+naam|patient\s+is|मरीज़\s+का\s+नाम|मरीज\s+का\s+नाम|रोगी\s+का\s+नाम)\s*(?:is|hai|है|:)?\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
-    /(?:^|[.,;\n]\s*)patient\s+(?!(?:ka|ki|ke|is|name|naam|has|have|with|came|coming|prefers?|speaks?)\b)([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
-    /(?:^|[.,;\n]\s*)(?:name|naam|नाम)\s*(?:is|hai|है|:)\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
-    /(?:^|[.,;\n]\s*)(?:register|add|book)\s+(?:patient\s+)?([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
+    /(?:patient(?:'s)?\s+(?:full\s+)?(?:name|naam)|patient\s+(?:ka|ki)\s+(?:poora\s+|pura\s+)?naam|patient\s+is|मरीज़\s+का\s+नाम|मरीज\s+का\s+नाम|रोगी\s+का\s+नाम)\s*(?:is|hai|है|:|-)?\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:full\s+name|poora\s+naam|pura\s+naam|पूरा\s+नाम)\s*(?:is|hai|है|:|-)?\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:my\s+(?:full\s+)?name|mera\s+(?:poora\s+|pura\s+)?naam|मेरा\s+(?:पूरा\s+)?नाम|his\s+name|her\s+name|unka\s+naam|uska\s+naam)\s*(?:is|hai|है|:|-)?\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:^|[.,;\n]\s*)patient\s+(?!(?:ka|ki|ke|is|name|naam|full|has|have|with|came|coming|prefers?|speaks?)\b)([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:^|[.,;\n]\s*)(?:name|naam|नाम)\s*(?:is|hai|है|:|-)?\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:^|[.,;\n]\s*)(?:register|add|book)\s+(?:patient\s+)?([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3})/iu,
+    /(?:^|[.,;\n]\s*)(?:(?:hello|hi|namaste)[,!\s]+)?(?:i\s+am|i'm|this\s+is|main|mein|मैं)\s+(?!calling|speaking|here|having|feeling|suffering|bringing|bol\s+rah)([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})/iu,
   ];
 
   for (const re of explicitPatterns) {
@@ -876,17 +880,32 @@ function extractPatientName(transcript: string): ExtractedField<string> {
     }
   }
 
-  // 4. Natural leading name before comma/age/gender:
-  // e.g. "Ramesh Verma, 45 male, fever for 3 days..."
+  // 4. Natural leading name before comma/age/gender/phone:
+  // e.g. "Ramesh Verma, 45 male, fever for 3 days..." or "Lucky Sharma 9876543210"
   // Guard: skip if sentence begins with caller intro ("I am ...", "Main ... bol rahi hoon")
   if (!/^\s*(?:i\s+am|i'm|main|mein|मैं|this\s+is|hello|hi|namaste)\b/i.test(transcript)) {
     const leading = transcript.match(
-      /^\s*([A-Z][\p{L}\p{M}]+(?:\s+[A-Z][\p{L}\p{M}]+){0,2})\s*(?:,|age\b|umar\b|\d{1,3}\s*(?:years?|yrs?|saal|months?|mahine|M|F|male|female)\b)/iu
+      /^\s*([\p{L}\p{M}]{2,}(?:\s+[\p{L}\p{M}]{2,}){0,3})\s*(?:,|age\b|umar\b|phone\b|mobile\b|\d{1,3}\s*(?:years?|yrs?|saal|months?|mahine|M|F|male|female)\b|\+?\d{7,12})/iu
     );
     if (leading) {
       const cleaned = cleanCandidateName(leading[1]);
       if (cleaned.length >= 2) {
         return { value: cleaned, evidence: leading[1].trim(), ambiguous: false, flag: null };
+      }
+    }
+
+    // 5. Bare 1-to-3 word name-only utterance (e.g. user clicked mic and just said "Lucky Sharma")
+    const trimmed = transcript.trim().replace(/[.,!?]+$/g, "").trim();
+    const bareWords = trimmed.split(/\s+/).filter(Boolean);
+    if (
+      bareWords.length >= 1 &&
+      bareWords.length <= 3 &&
+      bareWords.every((w) => /^[\p{L}\p{M}]{2,}$/u.test(w)) &&
+      !REASON_CLINICAL_CUE_RE.test(trimmed)
+    ) {
+      const cleaned = cleanCandidateName(trimmed);
+      if (cleaned.length >= 2) {
+        return { value: cleaned, evidence: trimmed, ambiguous: false, flag: null };
       }
     }
   }

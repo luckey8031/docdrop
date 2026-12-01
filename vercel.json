@@ -5,6 +5,9 @@
     "src/app/api/voice/**/*.ts": {
       "maxDuration": 60
     },
+    "src/app/api/call/**/*.ts": {
+      "maxDuration": 60
+    },
     "src/app/api/speech/**/*.ts": {
       "maxDuration": 60
     },

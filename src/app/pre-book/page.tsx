@@ -59,7 +59,7 @@ export default function PreBookAppointmentPage() {
           slotId,
           patientName: name.trim(),
           phone: phone.trim(),
-          age: callSummary?.patient_info.age ?? 35,
+          age: callSummary?.patient_info?.age ?? 35,
           language: callSummary?.detected_language || "en-IN",
           intakeMode: "prebooked_call",
           callPermission: true,
@@ -68,7 +68,9 @@ export default function PreBookAppointmentPage() {
           doctorBrief: callSummary?.doctor_brief,
           detectedLanguage: callSummary?.locked_language_label,
           chiefComplaint: callSummary?.chief_complaint,
-          redFlags: callSummary?.red_flags,
+          redFlags: Array.isArray(callSummary?.red_flags)
+            ? callSummary.red_flags
+            : [],
           notes: callSummary
             ? `Pre-visit AI voice summary (${callSummary.locked_language_label}): ${callSummary.chief_complaint}`
             : undefined,
@@ -207,8 +209,12 @@ export default function PreBookAppointmentPage() {
             slotTime={selectedSlot ? formatLocalTime(selectedSlot.slot_start) : null}
             onComplete={(summary) => {
               setCallSummary(summary);
-              if (!name.trim() && summary.patient_info.name) {
-                setName(summary.patient_info.name);
+              const extractedName =
+                summary.patient_info?.name ||
+                (summary as unknown as { patient_name?: string }).patient_name ||
+                "";
+              if (!name.trim() && extractedName && extractedName !== "Walk-in Voice Patient") {
+                setName(extractedName);
               }
             }}
           />

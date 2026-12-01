@@ -69,6 +69,8 @@ export function VoiceIntakeCall({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const transportRef = useRef<"ws" | "http">("ws");
+  const httpStateRef = useRef<unknown>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -91,14 +93,134 @@ export function VoiceIntakeCall({
         aiAudioRef.current.currentTime = 0;
         aiAudioRef.current = null;
       }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
     } catch {
       // ignore
     }
   }, []);
 
+  const speakBrowserTts = useCallback(
+    (text: string, bcp47 = "en-IN", completed = false) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        setPhase(completed ? "idle" : "listening");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = bcp47;
+        utt.rate = 1.02;
+        setPhase("ai_speaking");
+        utt.onend = () => setPhase(completed ? "idle" : "listening");
+        utt.onerror = () => setPhase(completed ? "idle" : "listening");
+        window.speechSynthesis.speak(utt);
+      } catch {
+        setPhase(completed ? "idle" : "listening");
+      }
+    },
+    []
+  );
+
+  const handleHttpTurnResponse = useCallback(
+    (data: {
+      ok?: boolean;
+      error?: string;
+      state?: unknown;
+      patient_transcript?: {
+        turn: number;
+        text: string;
+        detected_language?: string;
+        locked_language_label?: string;
+        tts_voice?: string;
+      };
+      ai_reply?: {
+        turn: number;
+        text: string;
+        tts_voice?: string;
+        bcp47?: string;
+        locked_language_label?: string | null;
+        completed?: boolean;
+      };
+      summary?: ClinicalCallSummary | null;
+    }) => {
+      if (!data.ok) {
+        setErrorBanner(data.error || "Voice turn failed — please try again.");
+        setPhase("listening");
+        return;
+      }
+      if (data.state) httpStateRef.current = data.state;
+      if (data.patient_transcript) {
+        const pt = data.patient_transcript;
+        if (pt.locked_language_label) setLockedLangLabel(pt.locked_language_label);
+        if (pt.tts_voice) setTtsVoice(pt.tts_voice);
+        setTurns((prev) => [
+          ...prev,
+          {
+            turn: pt.turn,
+            speaker: "patient",
+            text: pt.text,
+            detected_language: pt.detected_language,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      }
+      if (data.ai_reply) {
+        const rep = data.ai_reply;
+        if (rep.locked_language_label) setLockedLangLabel(rep.locked_language_label);
+        if (rep.tts_voice) setTtsVoice(rep.tts_voice);
+        setTurns((prev) => [
+          ...prev,
+          {
+            turn: rep.turn,
+            speaker: "assistant",
+            text: rep.text,
+            tts_voice: rep.tts_voice,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        speakBrowserTts(rep.text, rep.bcp47 || "en-IN", Boolean(rep.completed));
+      }
+      if (data.summary) {
+        setSummary(data.summary);
+        onComplete?.(data.summary);
+        setPhase("idle");
+      }
+    },
+    [onComplete, speakBrowserTts]
+  );
+
+  const startHttpCall = useCallback(async () => {
+    transportRef.current = "http";
+    httpStateRef.current = null;
+    setErrorBanner(null);
+    setConnected(true);
+    setPhase("processing");
+    try {
+      const res = await fetch("/api/call/turn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start" }),
+      });
+      const data = await res.json();
+      handleHttpTurnResponse(data);
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : "Could not start AI voice call."
+      );
+      setPhase("listening");
+    }
+  }, [handleHttpTurnResponse]);
+
   const startFreshTurnRecorder = useCallback(() => {
     const stream = streamRef.current;
-    if (!stream || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+    const isWsOpen =
+      transportRef.current === "ws" &&
+      wsRef.current &&
+      wsRef.current.readyState === WebSocket.OPEN;
+    const isHttpActive = transportRef.current === "http" && Boolean(httpStateRef.current);
+    if (!stream || (!isWsOpen && !isHttpActive)) {
       return;
     }
     if (recorderRef.current && recorderRef.current.state === "recording") {
@@ -125,11 +247,7 @@ export function VoiceIntakeCall({
       chunksRef.current = [];
       recorderRef.current = null;
 
-      if (
-        !wsRef.current ||
-        wsRef.current.readyState !== WebSocket.OPEN ||
-        chunks.length === 0
-      ) {
+      if (chunks.length === 0) {
         return;
       }
 
@@ -141,6 +259,21 @@ export function VoiceIntakeCall({
 
       setPhase("processing");
       try {
+        if (transportRef.current === "http") {
+          const ext = (blob.type || "").includes("mp4") ? "mp4" : "webm";
+          const fd = new FormData();
+          fd.append("action", "turn_audio");
+          fd.append("audio", blob, `turn.${ext}`);
+          fd.append("state", JSON.stringify(httpStateRef.current));
+          const res = await fetch("/api/call/turn", { method: "POST", body: fd });
+          const data = await res.json();
+          handleHttpTurnResponse(data);
+          return;
+        }
+        if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+          setPhase("listening");
+          return;
+        }
         const audio_base64 = await blobToBase64(blob);
         wsRef.current.send(
           JSON.stringify({
@@ -302,7 +435,16 @@ export function VoiceIntakeCall({
       );
     }
 
-    // 2. Connect WebSocket to /ws/call
+    // 2. On Vercel serverless, go straight to /api/call/turn HTTP mode; locally use /ws/call WebSocket
+    if (
+      window.location.hostname.endsWith(".vercel.app") ||
+      window.location.hostname.endsWith(".vercel.sh")
+    ) {
+      await startHttpCall();
+      return;
+    }
+
+    transportRef.current = "ws";
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(`${proto}//${window.location.host}/ws/call`);
     wsRef.current = ws;
@@ -369,13 +511,16 @@ export function VoiceIntakeCall({
     };
 
     ws.onerror = () => {
-      setErrorBanner(
-        "Could not connect to /ws/call WebSocket. Start the server with: npm start"
-      );
+      // Automatically fall back to serverless HTTP mode (/api/call/turn)
+      if (transportRef.current === "ws") {
+        void startHttpCall();
+      }
     };
 
     ws.onclose = () => {
-      setConnected(false);
+      if (transportRef.current === "ws") {
+        setConnected(false);
+      }
     };
   };
 
@@ -392,7 +537,23 @@ export function VoiceIntakeCall({
     startFreshTurnRecorder();
   };
 
-  const handleEndCall = () => {
+  const handleEndCall = async () => {
+    if (transportRef.current === "http" && httpStateRef.current) {
+      stopAiAudio();
+      setPhase("processing");
+      try {
+        const res = await fetch("/api/call/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "end_call", state: httpStateRef.current }),
+        });
+        const data = await res.json();
+        handleHttpTurnResponse(data);
+      } finally {
+        cleanupCall();
+      }
+      return;
+    }
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "end_call" }));
     } else {
@@ -400,9 +561,34 @@ export function VoiceIntakeCall({
     }
   };
 
-  const sendTextTurn = () => {
+  const sendTextTurn = async () => {
     const clean = textInput.trim();
-    if (!clean || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+    if (!clean) return;
+    if (transportRef.current === "http" && httpStateRef.current) {
+      stopAiAudio();
+      setTextInput("");
+      setPhase("processing");
+      try {
+        const res = await fetch("/api/call/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "turn_text",
+            text: clean,
+            state: httpStateRef.current,
+          }),
+        });
+        const data = await res.json();
+        handleHttpTurnResponse(data);
+      } catch (err) {
+        setErrorBanner(
+          err instanceof Error ? err.message : "Failed to send message."
+        );
+        setPhase("listening");
+      }
+      return;
+    }
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
       return;
     }
     stopAiAudio();
