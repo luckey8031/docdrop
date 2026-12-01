@@ -26,3 +26,4 @@ tmp-voice/
 *.gguf
 ggml-*.bin
 models/*.bin
+.vercel
