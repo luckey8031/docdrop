@@ -1,0 +1,12 @@
+node_modules
+.next
+vendor
+.data
+.firebase
+tmp-voice
+*.bin
+*.gguf
+.env
+.env.local
+.env.*.local
+.DS_Store
