@@ -129,6 +129,8 @@ export default function HomePage() {
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-4 font-medium">
             <Link href="/pre-book" className="hover:text-[#243415]">Pre-Book</Link>
+            <Link href="/queue" className="hover:text-[#243415]">Live Queue</Link>
+            <Link href="/admin" className="hover:text-[#243415]">Clinic Admin</Link>
             <Link href="/call" className="hover:text-[#243415]">AI Voice Call</Link>
             <Link href="/privacy-policy" className="hover:text-[#243415]">Privacy Policy</Link>
             <Link href="/contact" className="hover:text-[#243415]">Contact</Link>

@@ -93,12 +93,51 @@ export interface ContactSubmission {
   created_at: string;
 }
 
+export interface QueueTokenRecord {
+  id: string;
+  token_number: number;
+  patient_name: string;
+  phone: string;
+  doctor_name: string;
+  source: "online" | "walk_in";
+  status: "waiting" | "serving" | "completed" | "no_show";
+  turn_near_alert_sent: boolean;
+  follow_up_date: string | null;
+  notes: string;
+  created_at: string;
+}
+
+export interface ClinicDoctorConfig {
+  id: string;
+  name: string;
+  specialty: string;
+  fee_inr: number;
+  timings: string;
+  daily_token_limit: number;
+  on_leave: boolean;
+}
+
+export interface WhatsAppAutomationLog {
+  id: string;
+  event_type: "booking_confirmation" | "turn_near_alert" | "follow_up_reminder";
+  patient_name: string;
+  phone: string;
+  token_number: number | null;
+  message: string;
+  wa_me_url: string;
+  delivery_mode: "meta_cloud_api" | "wa_me_ready";
+  created_at: string;
+}
+
 interface ClinicStoreData {
   summaries: UnifiedClinicalSummary[];
   snippets: VoiceSnippet[];
   notes: NotetakerNote[];
   pharmacy_orders: PharmacyOrderRecord[];
   contacts: ContactSubmission[];
+  queue_tokens: QueueTokenRecord[];
+  clinic_doctors: ClinicDoctorConfig[];
+  whatsapp_logs: WhatsAppAutomationLog[];
 }
 
 const STORE_DIR =
@@ -114,6 +153,9 @@ function emptyStore(): ClinicStoreData {
     notes: [],
     pharmacy_orders: [],
     contacts: [],
+    queue_tokens: [],
+    clinic_doctors: [],
+    whatsapp_logs: [],
   };
 }
 
@@ -137,6 +179,13 @@ function readStore(): ClinicStoreData {
         ? parsed.pharmacy_orders
         : [],
       contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+      queue_tokens: Array.isArray(parsed.queue_tokens) ? parsed.queue_tokens : [],
+      clinic_doctors: Array.isArray(parsed.clinic_doctors)
+        ? parsed.clinic_doctors
+        : [],
+      whatsapp_logs: Array.isArray(parsed.whatsapp_logs)
+        ? parsed.whatsapp_logs
+        : [],
     };
   } catch {
     return emptyStore();
@@ -417,4 +466,202 @@ export function saveContactSubmission(
 
 export function listContactSubmissions(limit = 50): ContactSubmission[] {
   return readStore().contacts.slice(0, limit);
+}
+
+// --- Live Queue Automation, Clinic Doctors & WhatsApp Alert Logs ---
+
+function buildWaMeLink(phone: string, message: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const e164 = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${e164}?text=${encodeURIComponent(message)}`;
+}
+
+export function listQueueTokens(): QueueTokenRecord[] {
+  return readStore().queue_tokens;
+}
+
+export function issueQueueToken(input: {
+  patient_name: string;
+  phone: string;
+  doctor_name: string;
+  source: "online" | "walk_in";
+  notes?: string;
+  siteUrl?: string;
+}): { token: QueueTokenRecord; wa_log: WhatsAppAutomationLog } {
+  const store = readStore();
+  const maxNum = store.queue_tokens.reduce(
+    (acc, t) => Math.max(acc, t.token_number),
+    0
+  );
+  const nextNum = maxNum + 1;
+  const token: QueueTokenRecord = {
+    id: crypto.randomUUID(),
+    token_number: nextNum,
+    patient_name: input.patient_name.trim(),
+    phone: input.phone.trim(),
+    doctor_name: input.doctor_name.trim() || "Duty Doctor",
+    source: input.source,
+    status: "waiting",
+    turn_near_alert_sent: false,
+    follow_up_date: null,
+    notes: (input.notes || "").trim(),
+    created_at: new Date().toISOString(),
+  };
+  store.queue_tokens = [...store.queue_tokens, token].slice(-500);
+
+  const baseUrl = (
+    input.siteUrl ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "https://docdrop-sooty.vercel.app"
+  ).replace(/\/$/, "");
+  const queueUrl = `${baseUrl}/queue?token=${nextNum}`;
+  const msg = `Namaste ${token.patient_name}! Your DocDrop OPD Token #${nextNum} with ${token.doctor_name} is confirmed. Track live queue here: ${queueUrl}`;
+  const wa_log: WhatsAppAutomationLog = {
+    id: crypto.randomUUID(),
+    event_type: "booking_confirmation",
+    patient_name: token.patient_name,
+    phone: token.phone,
+    token_number: nextNum,
+    message: msg,
+    wa_me_url: buildWaMeLink(token.phone, msg),
+    delivery_mode:
+      process.env.META_WHATSAPP_TOKEN?.trim() &&
+      process.env.META_WHATSAPP_PHONE_ID?.trim()
+        ? "meta_cloud_api"
+        : "wa_me_ready",
+    created_at: new Date().toISOString(),
+  };
+  store.whatsapp_logs = [wa_log, ...store.whatsapp_logs].slice(0, 300);
+  writeStore(store);
+  return { token, wa_log };
+}
+
+export function advanceQueueNext(siteUrl?: string): {
+  now_serving: QueueTokenRecord | null;
+  near_alerts: WhatsAppAutomationLog[];
+} {
+  const store = readStore();
+  // Mark any currently serving token as completed
+  for (const t of store.queue_tokens) {
+    if (t.status === "serving") t.status = "completed";
+  }
+  const nextWaiting = store.queue_tokens.find((t) => t.status === "waiting") || null;
+  if (nextWaiting) {
+    nextWaiting.status = "serving";
+  }
+
+  // Trigger "Your turn is near" alert for waiting patients <= 3 tokens away
+  const remainingWaiting = store.queue_tokens.filter((t) => t.status === "waiting");
+  const baseUrl = (
+    siteUrl ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "https://docdrop-sooty.vercel.app"
+  ).replace(/\/$/, "");
+  const near_alerts: WhatsAppAutomationLog[] = [];
+
+  remainingWaiting.slice(0, 3).forEach((t, idx) => {
+    if (!t.turn_near_alert_sent) {
+      t.turn_near_alert_sent = true;
+      const ahead = idx + 1;
+      const msg = `Hi ${t.patient_name}, your turn is near! Token #${t.token_number} (${ahead} token${ahead === 1 ? "" : "s"} ahead). Please reach the clinic now. Live status: ${baseUrl}/queue?token=${t.token_number}`;
+      const log: WhatsAppAutomationLog = {
+        id: crypto.randomUUID(),
+        event_type: "turn_near_alert",
+        patient_name: t.patient_name,
+        phone: t.phone,
+        token_number: t.token_number,
+        message: msg,
+        wa_me_url: buildWaMeLink(t.phone, msg),
+        delivery_mode:
+          process.env.META_WHATSAPP_TOKEN?.trim() &&
+          process.env.META_WHATSAPP_PHONE_ID?.trim()
+            ? "meta_cloud_api"
+            : "wa_me_ready",
+        created_at: new Date().toISOString(),
+      };
+      near_alerts.push(log);
+      store.whatsapp_logs = [log, ...store.whatsapp_logs].slice(0, 300);
+    }
+  });
+
+  writeStore(store);
+  return { now_serving: nextWaiting, near_alerts };
+}
+
+export function updateQueueTokenStatus(
+  id: string,
+  updates: {
+    status?: QueueTokenRecord["status"];
+    follow_up_date?: string | null;
+  }
+): { token: QueueTokenRecord | null; wa_log: WhatsAppAutomationLog | null } {
+  const store = readStore();
+  const token = store.queue_tokens.find((t) => t.id === id) || null;
+  if (!token) return { token: null, wa_log: null };
+
+  if (updates.status) token.status = updates.status;
+  let wa_log: WhatsAppAutomationLog | null = null;
+  if (updates.follow_up_date !== undefined) {
+    token.follow_up_date = updates.follow_up_date;
+    if (updates.follow_up_date) {
+      const msg = `Thank you for visiting DocDrop Clinic, ${token.patient_name}! Your follow-up with ${token.doctor_name} is scheduled for ${updates.follow_up_date}. We will send a reminder 1 day before.`;
+      wa_log = {
+        id: crypto.randomUUID(),
+        event_type: "follow_up_reminder",
+        patient_name: token.patient_name,
+        phone: token.phone,
+        token_number: token.token_number,
+        message: msg,
+        wa_me_url: buildWaMeLink(token.phone, msg),
+        delivery_mode:
+          process.env.META_WHATSAPP_TOKEN?.trim() &&
+          process.env.META_WHATSAPP_PHONE_ID?.trim()
+            ? "meta_cloud_api"
+            : "wa_me_ready",
+        created_at: new Date().toISOString(),
+      };
+      store.whatsapp_logs = [wa_log, ...store.whatsapp_logs].slice(0, 300);
+    }
+  }
+
+  writeStore(store);
+  return { token, wa_log };
+}
+
+export function listClinicDoctors(): ClinicDoctorConfig[] {
+  return readStore().clinic_doctors;
+}
+
+export function upsertClinicDoctor(
+  doc: Omit<ClinicDoctorConfig, "id"> & { id?: string }
+): ClinicDoctorConfig {
+  const store = readStore();
+  const id = doc.id || crypto.randomUUID();
+  const entry: ClinicDoctorConfig = {
+    id,
+    name: doc.name.trim(),
+    specialty: doc.specialty.trim() || "General Medicine",
+    fee_inr: Math.max(0, Number(doc.fee_inr) || 500),
+    timings: doc.timings.trim() || "10:00 AM - 7:00 PM",
+    daily_token_limit: Math.max(1, Number(doc.daily_token_limit) || 40),
+    on_leave: Boolean(doc.on_leave),
+  };
+  const idx = store.clinic_doctors.findIndex((d) => d.id === id);
+  if (idx >= 0) store.clinic_doctors[idx] = entry;
+  else store.clinic_doctors.push(entry);
+  writeStore(store);
+  return entry;
+}
+
+export function deleteClinicDoctor(id: string): boolean {
+  const store = readStore();
+  const before = store.clinic_doctors.length;
+  store.clinic_doctors = store.clinic_doctors.filter((d) => d.id !== id);
+  if (store.clinic_doctors.length === before) return false;
+  writeStore(store);
+  return true;
+}
+
+export function listWhatsAppLogs(limit = 50): WhatsAppAutomationLog[] {
+  return readStore().whatsapp_logs.slice(0, limit);
 }

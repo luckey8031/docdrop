@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, MessageCircle, Radio } from "lucide-react";
 import { PortalShell } from "@/components/PortalShell";
 import { VoiceIntakeCall } from "@/components/VoiceIntakeCall";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -30,6 +30,8 @@ export default function PreBookAppointmentPage() {
     doctorName: string;
     slotTime: string;
     hasSummary: boolean;
+    tokenNumber: number | null;
+    waMeUrl: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -80,10 +82,36 @@ export default function PreBookAppointmentPage() {
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Booking failed");
       }
+      let tokenNumber: number | null = null;
+      let waMeUrl: string | null = null;
+      try {
+        const qRes = await fetch("/api/queue/live", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "issue",
+            patient_name: name.trim(),
+            phone: phone.trim(),
+            doctor_name: selectedSlot?.doctor_name || "Doctor",
+            source: "online",
+            notes: callSummary?.chief_complaint || undefined,
+          }),
+        });
+        const qJson = await qRes.json();
+        if (qRes.ok && qJson.ok) {
+          tokenNumber = qJson.token?.token_number ?? null;
+          waMeUrl = qJson.wa_log?.wa_me_url ?? null;
+        }
+      } catch {
+        // Non-blocking queue token issuance
+      }
+
       setConfirmed({
         doctorName: selectedSlot?.doctor_name || "Doctor",
         slotTime: selectedSlot ? formatLocalTime(selectedSlot.slot_start) : "",
         hasSummary: Boolean(callSummary),
+        tokenNumber,
+        waMeUrl,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not confirm booking.");
@@ -137,6 +165,11 @@ export default function PreBookAppointmentPage() {
         <div className="sf-card-strong p-8 text-center space-y-4">
           <CheckCircle2 className="mx-auto h-10 w-10 text-[#1D4225]" />
           <h1 className="text-2xl font-light">Appointment Confirmed</h1>
+          {confirmed.tokenNumber ? (
+            <div className="mx-auto inline-flex items-center gap-2 rounded-2xl bg-[#243B27] px-5 py-2 font-mono text-lg font-semibold text-[#F7F4E8]">
+              <span>Live OPD Token #{confirmed.tokenNumber}</span>
+            </div>
+          ) : null}
           <p className="text-sm text-[#5A6B4F]">
             Slot: <strong className="text-[#243415]">{confirmed.slotTime}</strong> with{" "}
             <strong className="text-[#243415]">{confirmed.doctorName}</strong>
@@ -147,6 +180,28 @@ export default function PreBookAppointmentPage() {
               <span>Pre-visit summary attached for {confirmed.doctorName}</span>
             </div>
           ) : null}
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {confirmed.tokenNumber ? (
+              <Link
+                href={`/queue?token=${confirmed.tokenNumber}`}
+                className="sf-btn-primary inline-flex min-h-[44px] items-center gap-2 px-5 text-xs font-medium"
+              >
+                <Radio className="h-3.5 w-3.5" />
+                <span>Track Live Queue</span>
+              </Link>
+            ) : null}
+            {confirmed.waMeUrl ? (
+              <a
+                href={confirmed.waMeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="sf-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-5 text-xs font-medium"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                <span>Get WhatsApp Confirmation</span>
+              </a>
+            ) : null}
+          </div>
         </div>
       ) : (
         <div className="space-y-5">
