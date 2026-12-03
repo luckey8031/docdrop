@@ -91,19 +91,43 @@ function downsampleTo16kPcmBase64(
 }
 
 function decodePcm24kBase64ToFloat32(base64: string): Float32Array {
-  const binary = atob(base64);
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
+  try {
+    const normalized = base64
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .replace(/\s+/g, "");
+    const padded =
+      normalized.length % 4 === 0
+        ? normalized
+        : normalized + "=".repeat(4 - (normalized.length % 4));
+    const binary = atob(padded);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const view = new DataView(bytes.buffer);
+    const samples = Math.floor(len / 2);
+    const out = new Float32Array(samples);
+    for (let i = 0; i < samples; i += 1) {
+      out[i] = view.getInt16(i * 2, true) / 32768;
+    }
+    return out;
+  } catch {
+    return new Float32Array(0);
   }
-  const view = new DataView(bytes.buffer);
-  const samples = Math.floor(len / 2);
-  const out = new Float32Array(samples);
-  for (let i = 0; i < samples; i += 1) {
-    out[i] = view.getInt16(i * 2, true) / 32768;
+}
+
+async function parseJsonSafe<T>(res: Response): Promise<T> {
+  const text = await res.text();
+  if (!text.trim()) return {} as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(
+      `Server returned non-JSON response (HTTP ${res.status}). Please refresh and retry.`
+    );
   }
-  return out;
 }
 
 export function GeminiLiveCallModal({
@@ -273,14 +297,14 @@ export function GeminiLiveCallModal({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ mode, doctorName, slotTime, customContext }),
         });
-        const tokenData = (await tokenRes.json()) as {
+        const tokenData = await parseJsonSafe<{
           ok?: boolean;
           error?: string;
           token?: string;
           model?: string;
           systemInstruction?: string;
           envContext?: EnvContextInfo;
-        };
+        }>(tokenRes);
         if (cancelled) return;
         if (!tokenRes.ok || !tokenData.ok || !tokenData.token) {
           throw new Error(
@@ -396,8 +420,8 @@ export function GeminiLiveCallModal({
               if (!cancelled) setStatus("live");
             },
             onmessage: (response) => {
-              if (cancelled) return;
-
+              if (cancelled || !response) return;
+              try {
               // Handle native Gemini Live tool calls (save_patient_intake_details)
               const toolCalls = response.toolCall?.functionCalls;
               if (Array.isArray(toolCalls) && toolCalls.length > 0) {
@@ -406,11 +430,22 @@ export function GeminiLiveCallModal({
                     setToolState("filling");
                     void (async () => {
                       try {
+                        let parsedArgs: Record<string, unknown> = {};
+                        if (typeof fc.args === "string") {
+                          try {
+                            parsedArgs = JSON.parse(fc.args) as Record<string, unknown>;
+                          } catch {
+                            parsedArgs = {};
+                          }
+                        } else if (fc.args && typeof fc.args === "object") {
+                          parsedArgs = fc.args as Record<string, unknown>;
+                        }
+
                         const res = await fetch("/api/call/fill-details", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
-                            ...(fc.args || {}),
+                            ...parsedArgs,
                             mode,
                             turns: bubblesRef.current.map((b, idx) => ({
                               turn: idx + 1,
@@ -420,14 +455,14 @@ export function GeminiLiveCallModal({
                             })),
                           }),
                         });
-                        const result = (await res.json()) as {
+                        const result = await parseJsonSafe<{
                           ok?: boolean;
                           message?: string;
                           validation_errors?: string[];
                           retry_instruction?: string;
                           filled_details?: FilledPatientDetails;
                           summary?: ClinicalCallSummary;
-                        };
+                        }>(res);
                         if (cancelled) return;
 
                         if (res.ok && result.ok && result.filled_details && result.summary) {
@@ -505,7 +540,11 @@ export function GeminiLiveCallModal({
 
               if (content.modelTurn?.parts) {
                 for (const part of content.modelTurn.parts) {
-                  if (part.inlineData?.data) {
+                  const mime = part.inlineData?.mimeType || "";
+                  if (
+                    part.inlineData?.data &&
+                    (!mime || mime.startsWith("audio/"))
+                  ) {
                     schedulePcm24kChunk(part.inlineData.data);
                   }
                 }
@@ -516,6 +555,9 @@ export function GeminiLiveCallModal({
               }
               if (content.outputTranscription?.text) {
                 appendTranscriptDelta("assistant", content.outputTranscription.text);
+              }
+              } catch {
+                // Swallow transient frame-level parse glitches without dropping live call
               }
             },
             onerror: (ev) => {

@@ -572,13 +572,22 @@ export default function ReceptionRegisterWizardPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setLiveCallOpen(true)}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#243B27] px-4 text-xs font-medium text-white hover:bg-[#1b2e1e]"
+                >
+                  <PhoneCall className="h-3.5 w-3.5" />
+                  <span>AI Voice Call (Gemini Live — Auto-Fills Form)</span>
+                </button>
+
+                <button
+                  type="button"
                   disabled={finalizing || recordingMode === "correction"}
                   onClick={() => void startOrStopVoice("initial")}
                   className={`inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ${
                     recordingMode === "initial"
                       ? "bg-[#8E2424] text-white"
                       : wisprReady
-                      ? "bg-[#243B27] text-white hover:bg-[#1b2e1e]"
+                      ? "border border-[#243B27]/30 bg-white text-[#243415] hover:bg-[#F4F1E2]"
                       : "border border-[#9A5B13]/35 bg-[#FDF6E7] text-[#7A450A]"
                   }`}
                 >
@@ -1064,12 +1073,29 @@ export default function ReceptionRegisterWizardPage() {
       <GeminiLiveCallModal
         open={liveCallOpen}
         onClose={() => setLiveCallOpen(false)}
-        mode="standalone"
+        mode="prebooking"
         customContext={
           confirmed
             ? `Outbound clinic intake call right after Reception registration. Patient: ${fullName || "Walk-in Patient"}, Age: ${age || "unknown"} ${ageUnit}, Gender: ${gender || "unspecified"}, Token #${confirmed.tokenNumber}, Initial Complaint: ${complaint || "not yet stated"}. Greet the patient by name and ask disease-specific follow-up questions.`
-            : undefined
+            : `Live Reception Desk Registration (/reception/register Step 1). Collect the patient's full name, age, gender (if stated), 10-digit mobile phone number, and disease-specific symptom details. Once collected, ALWAYS call save_patient_intake_details to auto-fill the Reception registration form!`
         }
+        onDetailsFilled={(details) => {
+          if (details.patient_name) setFullName(details.patient_name);
+          if (Number.isFinite(details.age)) setAge(String(details.age));
+          if (
+            details.gender === "Male" ||
+            details.gender === "Female" ||
+            details.gender === "Other"
+          ) {
+            setGender(details.gender);
+          }
+          if (details.phone) setPhone(details.phone);
+          if (details.detected_language) setLanguage(details.detected_language);
+          if (details.chief_complaint) setComplaint(details.chief_complaint);
+          setVoiceNotice(
+            `Filled patient details (${details.patient_name}) directly from Gemini 3.1 Flash Live call.`
+          );
+        }}
       />
     </PortalShell>
   );
