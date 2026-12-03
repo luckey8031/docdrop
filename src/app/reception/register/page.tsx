@@ -14,6 +14,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { PortalShell } from "@/components/PortalShell";
+import { GeminiLiveCallModal } from "@/components/GeminiLiveCallModal";
 import { DEFAULT_CLINIC_ID } from "@/hooks/useWisprOmniBar";
 import {
   WisprWebSocketSession,
@@ -92,6 +93,7 @@ export default function ReceptionRegisterWizardPage() {
     inviteUrl: string;
     shortCode: string;
   } | null>(null);
+  const [liveCallOpen, setLiveCallOpen] = useState(false);
 
   const sessionRef = useRef<WisprWebSocketSession | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -1031,12 +1033,44 @@ export default function ReceptionRegisterWizardPage() {
               </a>
             </div>
           ) : (
-            <p className="mx-auto max-w-md rounded-xl border border-[#4E7D3A]/30 bg-[#E8F4E2] p-4 text-xs font-medium text-[#1D4225]">
-              Automated intake call has been queued in PostgreSQL (`callback_jobs`) and will respect quiet hours &amp; consent rules.
-            </p>
+            <div className="mx-auto max-w-md space-y-3 rounded-xl border border-[#4E7D3A]/30 bg-[#E8F4E2] p-4 text-xs font-medium text-[#1D4225]">
+              <p>
+                Automated intake call queued — or launch the live Gemini Voice-to-Voice AI call right now:
+              </p>
+              <button
+                type="button"
+                onClick={() => setLiveCallOpen(true)}
+                className="sf-btn-primary inline-flex min-h-[42px] items-center gap-2 px-5 text-xs font-medium"
+              >
+                <PhoneCall className="h-4 w-4" />
+                <span>Start AI Voice Call Now (Gemini Live)</span>
+              </button>
+            </div>
           )}
+
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setLiveCallOpen(true)}
+              className="sf-btn-secondary inline-flex min-h-[40px] items-center gap-2 px-4 text-xs font-medium"
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              <span>Launch Live AI Voice Intake Modal</span>
+            </button>
+          </div>
         </section>
       ) : null}
+
+      <GeminiLiveCallModal
+        open={liveCallOpen}
+        onClose={() => setLiveCallOpen(false)}
+        mode="standalone"
+        customContext={
+          confirmed
+            ? `Outbound clinic intake call right after Reception registration. Patient: ${fullName || "Walk-in Patient"}, Age: ${age || "unknown"} ${ageUnit}, Gender: ${gender || "unspecified"}, Token #${confirmed.tokenNumber}, Initial Complaint: ${complaint || "not yet stated"}. Greet the patient by name and ask disease-specific follow-up questions.`
+            : undefined
+        }
+      />
     </PortalShell>
   );
 }

@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   CheckCircle2,
   MessageCircle,
+  PhoneCall,
   Play,
   Plus,
   Trash2,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { PortalShell } from "@/components/PortalShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { GeminiLiveCallModal } from "@/components/GeminiLiveCallModal";
 import type {
   ClinicDoctorConfig,
   QueueTokenRecord,
@@ -53,6 +55,7 @@ export default function ClinicAdminPanelPage() {
 
   // Follow-up date per token
   const [followUpDrafts, setFollowUpDrafts] = useState<Record<string, string>>({});
+  const [activeCallToken, setActiveCallToken] = useState<QueueTokenRecord | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/queue/live", { cache: "no-store" });
@@ -265,6 +268,14 @@ export default function ClinicAdminPanelPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveCallToken(t)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#243B27] px-2.5 py-1.5 text-[11px] font-medium text-[#F7F4E8]"
+                    >
+                      <PhoneCall className="h-3 w-3" />
+                      <span>AI Call</span>
+                    </button>
                     {t.status !== "completed" ? (
                       <button
                         type="button"
@@ -486,6 +497,22 @@ export default function ClinicAdminPanelPage() {
           )}
         </div>
       </div>
+
+      <GeminiLiveCallModal
+        open={Boolean(activeCallToken)}
+        onClose={() => setActiveCallToken(null)}
+        mode="standalone"
+        doctorName={activeCallToken?.doctor_name || null}
+        customContext={
+          activeCallToken
+            ? `Outbound AI voice intake call from Clinic Admin Panel for Patient ${activeCallToken.patient_name} (Token #${activeCallToken.token_number}, Phone: ${activeCallToken.phone}, Doctor: ${activeCallToken.doctor_name}, Notes: ${activeCallToken.notes || "none"}). Greet by name and conduct disease-adaptive symptom intake.`
+            : undefined
+        }
+        onComplete={() => {
+          setActiveCallToken(null);
+          void load();
+        }}
+      />
     </PortalShell>
   );
 }

@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ExternalLink, RefreshCw } from "lucide-react";
+import { AlertTriangle, ExternalLink, PhoneCall, RefreshCw } from "lucide-react";
 import { PortalShell } from "@/components/PortalShell";
+import { GeminiLiveCallModal } from "@/components/GeminiLiveCallModal";
 import { DEFAULT_CLINIC_ID } from "@/hooks/useWisprOmniBar";
 
 interface QueueItem {
@@ -22,6 +23,7 @@ export default function ReceptionQueuePage() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviteMap, setInviteMap] = useState<Record<string, string>>({});
+  const [activeCallItem, setActiveCallItem] = useState<QueueItem | null>(null);
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -182,15 +184,23 @@ export default function ReceptionQueuePage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCallItem(item)}
+                    className="sf-btn-primary inline-flex min-h-[38px] items-center gap-1.5 px-4 text-xs font-medium"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5" />
+                    <span>AI Voice Call</span>
+                  </button>
                   {item.status !== "called" &&
                   item.status !== "in_consult" &&
                   item.status !== "completed" ? (
                     <button
                       type="button"
                       onClick={() => void handleCallPatient(item)}
-                      className="sf-btn-primary min-h-[38px] px-4 text-xs font-medium"
+                      className="sf-btn-secondary min-h-[38px] px-4 text-xs font-medium"
                     >
-                      Call Patient
+                      Call to Cabin
                     </button>
                   ) : null}
                   {invite ? (
@@ -216,6 +226,21 @@ export default function ReceptionQueuePage() {
           })
         )}
       </div>
+
+      <GeminiLiveCallModal
+        open={Boolean(activeCallItem)}
+        onClose={() => setActiveCallItem(null)}
+        mode="standalone"
+        customContext={
+          activeCallItem
+            ? `Outbound AI intake call initiated by Reception Queue for Patient ${activeCallItem.full_name} (Token #${activeCallItem.token_number}, Phone: ${activeCallItem.phone}, Triage: ${activeCallItem.triage_priority}). Address the patient by name and collect disease-specific symptom details.`
+            : undefined
+        }
+        onComplete={() => {
+          setActiveCallItem(null);
+          void loadQueue();
+        }}
+      />
     </PortalShell>
   );
 }
