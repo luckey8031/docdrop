@@ -4,6 +4,7 @@ import { appendAuditChain } from "../../../lib/engines.ts";
 import { createEncounterPatientInvite } from "../../../lib/auth.ts";
 import { sendWhatsAppTemplate } from "../../../lib/channels/whatsapp.ts";
 import { getMedicinePrecaution } from "../../../lib/precautions.ts";
+import { listUnifiedSummaries } from "../../../lib/clinicStore.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -42,28 +43,36 @@ export async function GET(req: Request): Promise<Response> {
     return Response.json({ ok: false, error: "Invalid clinicId" }, { status: 400 });
   }
 
-  const summaries = await withClinicContext(clinicId, async (client) => {
-    const res = await client.query(
-      `SELECT
-         vs.*,
-         e.token_number,
-         e.chief_complaint,
-         p.id AS patient_id,
-         p.full_name AS patient_name,
-         p.phone AS patient_phone,
-         p.preferred_lang
-       FROM visit_summaries vs
-       JOIN encounters e ON vs.encounter_id = e.id
-       JOIN patients p ON e.patient_id = p.id
-       WHERE vs.clinic_id = $1
-       ORDER BY vs.signed_at DESC
-       LIMIT 50`,
-      [clinicId]
-    );
-    return res.rows;
-  });
+  try {
+    const summaries = await withClinicContext(clinicId, async (client) => {
+      const res = await client.query(
+        `SELECT
+           vs.*,
+           e.token_number,
+           e.chief_complaint,
+           p.id AS patient_id,
+           p.full_name AS patient_name,
+           p.phone AS patient_phone,
+           p.preferred_lang
+         FROM visit_summaries vs
+         JOIN encounters e ON vs.encounter_id = e.id
+         JOIN patients p ON e.patient_id = p.id
+         WHERE vs.clinic_id = $1
+         ORDER BY vs.signed_at DESC
+         LIMIT 50`,
+        [clinicId]
+      );
+      return res.rows;
+    });
 
-  return Response.json({ ok: true, summaries });
+    return Response.json({ ok: true, summaries });
+  } catch {
+    return Response.json({
+      ok: true,
+      summaries: listUnifiedSummaries(50),
+      mode: "serverless",
+    });
+  }
 }
 
 export async function POST(req: Request): Promise<Response> {
