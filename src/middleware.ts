@@ -34,7 +34,7 @@ function applySecurityHeaders(res: NextResponse, origin: string | null, reqHost:
       "img-src 'self' data: blob:",
       "media-src 'self' data: blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
-      "connect-src 'self' ws: wss: https://platform-api.wisprflow.ai",
+      "connect-src 'self' ws: wss: https://platform-api.wisprflow.ai https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

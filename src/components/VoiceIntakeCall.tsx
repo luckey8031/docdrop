@@ -15,6 +15,7 @@ import type {
   CallTurnEntry,
   ClinicalCallSummary,
 } from "../lib/voiceCallEngine";
+import { GeminiLiveCallModal } from "./GeminiLiveCallModal";
 
 export interface VoiceIntakeCallProps {
   mode: "standalone" | "prebooking";
@@ -53,8 +54,10 @@ function blobToBase64(blob: Blob): Promise<string> {
 export function VoiceIntakeCall({
   mode,
   doctorName,
+  slotTime,
   onComplete,
 }: VoiceIntakeCallProps) {
+  const [liveModalOpen, setLiveModalOpen] = useState(false);
   const [connected, setConnected] = useState(false);
   const [turns, setTurns] = useState<CallTurnEntry[]>([]);
   const [lockedLangLabel, setLockedLangLabel] = useState<string | null>(null);
@@ -637,18 +640,28 @@ export function VoiceIntakeCall({
       ) : null}
 
       {!connected && !summary ? (
-        <button
-          type="button"
-          onClick={() => void startCall()}
-          className="sf-btn-primary inline-flex min-h-[44px] items-center gap-2 px-5 text-xs font-medium"
-        >
-          <Phone className="h-4 w-4" />
-          <span>
-            {mode === "prebooking"
-              ? "Complete Quick AI Voice Intake (1 min)"
-              : "Start AI Voice Call"}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setLiveModalOpen(true)}
+            className="sf-btn-primary inline-flex min-h-[44px] items-center gap-2 px-5 text-xs font-medium"
+          >
+            <Phone className="h-4 w-4" />
+            <span>
+              {mode === "prebooking"
+                ? "Start Voice-to-Voice AI Intake (Gemini Live)"
+                : "Start AI Voice Call (Gemini Live)"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void startCall()}
+            className="sf-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-4 text-xs font-medium"
+          >
+            <Mic className="h-3.5 w-3.5" />
+            <span>Classic Turn Call</span>
+          </button>
+        </div>
       ) : (
         <>
           {/* Live Mic Level Meter + Phase Indicator */}
@@ -802,6 +815,17 @@ export function VoiceIntakeCall({
           )}
         </>
       )}
+      <GeminiLiveCallModal
+        open={liveModalOpen}
+        onClose={() => setLiveModalOpen(false)}
+        mode={mode}
+        doctorName={doctorName}
+        slotTime={slotTime}
+        onComplete={(s) => {
+          setSummary(s);
+          onComplete?.(s);
+        }}
+      />
     </div>
   );
 }

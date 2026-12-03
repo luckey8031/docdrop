@@ -302,11 +302,31 @@ export async function POST(req: Request): Promise<Response> {
         state?: CallState;
         text?: string;
         detected_language?: string;
+        turns?: TurnItem[];
       };
       action = body.action || "turn_text";
       state = body.state || null;
       patientText = String(body.text || "").trim();
       detectedLang = body.detected_language || null;
+
+      if (action === "save_live_summary" && Array.isArray(body.turns)) {
+        const patientConcat = body.turns
+          .filter((t) => t.speaker === "patient")
+          .map((t) => t.text)
+          .join(" ");
+        const prof = resolveLang(detectedLang, patientConcat);
+        const liveState: CallState = {
+          session_id: crypto.randomUUID(),
+          turnCount: body.turns.filter((t) => t.speaker === "patient").length,
+          lockedCode: prof.code,
+          lockedLabel: prof.label,
+          ttsVoice: prof.voice,
+          bcp47: prof.bcp47,
+          turns: body.turns,
+        };
+        const summary = buildEnglishSummary(liveState);
+        return Response.json({ ok: true, completed: true, summary });
+      }
     }
 
     if (action === "start" || !state) {
