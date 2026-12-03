@@ -262,6 +262,11 @@ export default function PreBookAppointmentPage() {
             mode="prebooking"
             doctorName={selectedSlot?.doctor_name ?? null}
             slotTime={selectedSlot ? formatLocalTime(selectedSlot.slot_start) : null}
+            onDetailsFilled={(details, summary) => {
+              setCallSummary(summary);
+              if (details.patient_name) setName(details.patient_name);
+              if (details.phone) setPhone(details.phone);
+            }}
             onComplete={(summary) => {
               setCallSummary(summary);
               const extractedName =

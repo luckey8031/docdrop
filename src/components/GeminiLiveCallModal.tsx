@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { GoogleGenAI, Modality } from "@google/genai";
+import { GoogleGenAI, Modality, Type } from "@google/genai";
 import {
   AlertTriangle,
+  CheckCircle2,
+  Loader2,
   Mic,
   MicOff,
   PhoneOff,
@@ -14,6 +16,18 @@ import {
 } from "lucide-react";
 import type { ClinicalCallSummary } from "../lib/voiceCallEngine";
 
+export interface FilledPatientDetails {
+  patient_name: string;
+  age: number;
+  gender: string | null;
+  phone: string | null;
+  chief_complaint: string;
+  symptoms: string[];
+  red_flags: string[];
+  medications_and_allergies: string;
+  detected_language: string;
+}
+
 export interface GeminiLiveCallModalProps {
   open: boolean;
   onClose: () => void;
@@ -21,6 +35,10 @@ export interface GeminiLiveCallModalProps {
   doctorName?: string | null;
   slotTime?: string | null;
   customContext?: string;
+  onDetailsFilled?: (
+    details: FilledPatientDetails,
+    summary: ClinicalCallSummary
+  ) => void;
   onComplete?: (summary: ClinicalCallSummary) => void;
 }
 
@@ -95,11 +113,17 @@ export function GeminiLiveCallModal({
   doctorName,
   slotTime,
   customContext,
+  onDetailsFilled,
   onComplete,
 }: GeminiLiveCallModalProps) {
   const [status, setStatus] = useState<
     "connecting" | "live" | "ai_speaking" | "saving" | "error"
   >("connecting");
+  const [toolState, setToolState] = useState<
+    "idle" | "filling" | "retrying" | "filled"
+  >("idle");
+  const [filledDetails, setFilledDetails] =
+    useState<FilledPatientDetails | null>(null);
   const [muted, setMuted] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [modelName, setModelName] = useState("gemini-3.1-flash-live-preview");
@@ -110,8 +134,10 @@ export function GeminiLiveCallModal({
 
   const sessionRef = useRef<{
     sendRealtimeInput: (input: Record<string, unknown>) => void;
+    sendToolResponse: (input: Record<string, unknown>) => void;
     close: () => void;
   } | null>(null);
+  const filledSummaryRef = useRef<ClinicalCallSummary | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const micCtxRef = useRef<AudioContext | null>(null);
   const procRef = useRef<ScriptProcessorNode | null>(null);
@@ -232,6 +258,9 @@ export function GeminiLiveCallModal({
 
     let cancelled = false;
     setStatus("connecting");
+    setToolState("idle");
+    setFilledDetails(null);
+    filledSummaryRef.current = null;
     setErrorMsg(null);
     setBubbles([]);
     setMuted(false);
@@ -302,6 +331,65 @@ export function GeminiLiveCallModal({
             },
             inputAudioTranscription: {},
             outputAudioTranscription: {},
+            tools: [
+              {
+                functionDeclarations: [
+                  {
+                    name: "save_patient_intake_details",
+                    description:
+                      "Validate, auto-fill the patient's intake/booking form in the UI, and save the structured English handover brief for the doctor. If validation fails, read validation_errors and retry_instruction, ask the patient for the missing/corrected field in the required format, and call this tool again.",
+                    parameters: {
+                      type: Type.OBJECT,
+                      properties: {
+                        patient_name: {
+                          type: Type.STRING,
+                          description: "Patient's real full name (at least 2 characters).",
+                        },
+                        age: {
+                          type: Type.NUMBER,
+                          description: "Patient's numeric age in years (0 to 120).",
+                        },
+                        gender: {
+                          type: Type.STRING,
+                          description: "Explicitly stated gender (Male, Female, or Other) if mentioned.",
+                        },
+                        phone: {
+                          type: Type.STRING,
+                          description: "10-digit Indian mobile number (required in pre-booking mode).",
+                        },
+                        chief_complaint: {
+                          type: Type.STRING,
+                          description: "Clear English summary of the main symptom and duration.",
+                        },
+                        symptoms: {
+                          type: Type.ARRAY,
+                          items: { type: Type.STRING },
+                          description: "List of patient symptoms in English.",
+                        },
+                        red_flags: {
+                          type: Type.ARRAY,
+                          items: { type: Type.STRING },
+                          description: "Any urgent red-flag symptoms reported, or empty array.",
+                        },
+                        medications_and_allergies: {
+                          type: Type.STRING,
+                          description: "Current medications taken and any drug allergies, or 'None reported'.",
+                        },
+                        detected_language: {
+                          type: Type.STRING,
+                          description: "Language spoken by the patient (e.g., Hindi, Hinglish, English, Tamil).",
+                        },
+                        doctor_brief: {
+                          type: Type.STRING,
+                          description: "Concise 2-sentence English clinical handover brief for the doctor.",
+                        },
+                      },
+                      required: ["patient_name", "age", "chief_complaint"],
+                    },
+                  },
+                ],
+              },
+            ],
           },
           callbacks: {
             onopen: () => {
@@ -309,6 +397,104 @@ export function GeminiLiveCallModal({
             },
             onmessage: (response) => {
               if (cancelled) return;
+
+              // Handle native Gemini Live tool calls (save_patient_intake_details)
+              const toolCalls = response.toolCall?.functionCalls;
+              if (Array.isArray(toolCalls) && toolCalls.length > 0) {
+                for (const fc of toolCalls) {
+                  if (fc.name === "save_patient_intake_details") {
+                    setToolState("filling");
+                    void (async () => {
+                      try {
+                        const res = await fetch("/api/call/fill-details", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            ...(fc.args || {}),
+                            mode,
+                            turns: bubblesRef.current.map((b, idx) => ({
+                              turn: idx + 1,
+                              speaker: b.speaker,
+                              text: b.text,
+                              timestamp: b.timestamp,
+                            })),
+                          }),
+                        });
+                        const result = (await res.json()) as {
+                          ok?: boolean;
+                          message?: string;
+                          validation_errors?: string[];
+                          retry_instruction?: string;
+                          filled_details?: FilledPatientDetails;
+                          summary?: ClinicalCallSummary;
+                        };
+                        if (cancelled) return;
+
+                        if (res.ok && result.ok && result.filled_details && result.summary) {
+                          setToolState("filled");
+                          setFilledDetails(result.filled_details);
+                          filledSummaryRef.current = result.summary;
+                          onDetailsFilled?.(result.filled_details, result.summary);
+                          sessionRef.current?.sendToolResponse({
+                            functionResponses: [
+                              {
+                                id: fc.id,
+                                name: fc.name,
+                                response: {
+                                  ok: true,
+                                  message: result.message || "Details saved and form filled.",
+                                  filled_details: result.filled_details,
+                                },
+                              },
+                            ],
+                          });
+                        } else {
+                          setToolState("retrying");
+                          sessionRef.current?.sendToolResponse({
+                            functionResponses: [
+                              {
+                                id: fc.id,
+                                name: fc.name,
+                                response: {
+                                  ok: false,
+                                  validation_errors: result.validation_errors || [
+                                    "Invalid or missing fields.",
+                                  ],
+                                  retry_instruction:
+                                    result.retry_instruction ||
+                                    "Ask the patient for the missing or invalid field in the correct format and call save_patient_intake_details again.",
+                                },
+                              },
+                            ],
+                          });
+                        }
+                      } catch (err) {
+                        if (cancelled) return;
+                        setToolState("retrying");
+                        sessionRef.current?.sendToolResponse({
+                          functionResponses: [
+                            {
+                              id: fc.id,
+                              name: fc.name,
+                              response: {
+                                ok: false,
+                                validation_errors: [
+                                  err instanceof Error
+                                    ? err.message
+                                    : "Temporary network error saving details.",
+                                ],
+                                retry_instruction:
+                                  "Apologize briefly for a slight delay and retry calling save_patient_intake_details with the patient's verified details.",
+                              },
+                            },
+                          ],
+                        });
+                      }
+                    })();
+                  }
+                }
+              }
+
               const content = response.serverContent;
               if (!content) return;
 
@@ -353,6 +539,7 @@ export function GeminiLiveCallModal({
         }
         sessionRef.current = liveSession as unknown as {
           sendRealtimeInput: (input: Record<string, unknown>) => void;
+          sendToolResponse: (input: Record<string, unknown>) => void;
           close: () => void;
         };
 
@@ -414,6 +601,7 @@ export function GeminiLiveCallModal({
     customContext,
     appendTranscriptDelta,
     clearPlaybackQueue,
+    onDetailsFilled,
     schedulePcm24kChunk,
     teardown,
   ]);
@@ -429,6 +617,12 @@ export function GeminiLiveCallModal({
   const handleEndAndSave = async () => {
     setStatus("saving");
     teardown();
+
+    if (filledSummaryRef.current) {
+      onComplete?.(filledSummaryRef.current);
+      onClose();
+      return;
+    }
 
     const captured = bubblesRef.current;
     if (captured.length > 0) {
@@ -541,6 +735,35 @@ export function GeminiLiveCallModal({
               "Generating English clinical brief for your doctor..."}
             {status === "error" && "Connection issue"}
           </p>
+
+          {toolState === "filling" ? (
+            <div className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#243B27]/25 bg-[#E8F4E2] px-4 py-2.5 text-xs font-semibold text-[#1D4225]">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Filling your details...</span>
+            </div>
+          ) : null}
+
+          {toolState === "retrying" ? (
+            <div className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] px-4 py-2 text-xs font-medium text-[#92400E]">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>AI is confirming a detail to fill your form accurately...</span>
+            </div>
+          ) : null}
+
+          {toolState === "filled" && filledDetails ? (
+            <div className="w-full rounded-xl border border-[#4E7D3A]/40 bg-[#E8F4E2] px-4 py-2.5 text-xs text-[#1D4225]">
+              <div className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Your details have been filled &amp; saved for the doctor!</span>
+              </div>
+              <p className="mt-1 text-[11px] text-[#243415]">
+                <strong>{filledDetails.patient_name}</strong> ({filledDetails.age}y
+                {filledDetails.gender ? ` ${filledDetails.gender}` : ""})
+                {filledDetails.phone ? ` • ${filledDetails.phone}` : ""} —{" "}
+                {filledDetails.chief_complaint}
+              </p>
+            </div>
+          ) : null}
 
           {errorMsg ? (
             <div className="flex w-full items-center gap-2 rounded-xl border border-[#9E2A2B]/30 bg-[#FDECEA] px-3.5 py-2.5 text-xs text-[#8E2424]">

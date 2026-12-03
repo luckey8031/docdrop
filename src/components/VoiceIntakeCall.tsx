@@ -15,12 +15,19 @@ import type {
   CallTurnEntry,
   ClinicalCallSummary,
 } from "../lib/voiceCallEngine";
-import { GeminiLiveCallModal } from "./GeminiLiveCallModal";
+import {
+  GeminiLiveCallModal,
+  type FilledPatientDetails,
+} from "./GeminiLiveCallModal";
 
 export interface VoiceIntakeCallProps {
   mode: "standalone" | "prebooking";
   doctorName?: string | null;
   slotTime?: string | null;
+  onDetailsFilled?: (
+    details: FilledPatientDetails,
+    summary: ClinicalCallSummary
+  ) => void;
   onComplete?: (summary: ClinicalCallSummary) => void;
 }
 
@@ -55,6 +62,7 @@ export function VoiceIntakeCall({
   mode,
   doctorName,
   slotTime,
+  onDetailsFilled,
   onComplete,
 }: VoiceIntakeCallProps) {
   const [liveModalOpen, setLiveModalOpen] = useState(false);
@@ -821,6 +829,10 @@ export function VoiceIntakeCall({
         mode={mode}
         doctorName={doctorName}
         slotTime={slotTime}
+        onDetailsFilled={(details, s) => {
+          setSummary(s);
+          onDetailsFilled?.(details, s);
+        }}
         onComplete={(s) => {
           setSummary(s);
           onComplete?.(s);
